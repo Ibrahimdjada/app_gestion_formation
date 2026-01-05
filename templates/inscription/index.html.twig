@@ -1,0 +1,246 @@
+{% extends 'Layout.html.twig' %}
+
+{% block title %}
+  <title>Inscriptions</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Liste des inscriptions</h3>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addInscriptionModal">
+            <i class="fas fa-plus"></i> S'inscrire
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body">
+        {% for message in app.flashes('success') %}
+          <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('error') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('danger') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+        
+        <table id="inscriptionTable" class="table table-bordered table-hover">
+          <thead>
+            <tr>
+            {% if not is_granted('ROLE_APPRENANT') %}
+              <th>Numéro</th>
+              {% endif %}
+              <th>Apprenant</th>
+              <th>Formation</th>
+              <th>Date</th>
+              
+              {% if not is_granted('ROLE_APPRENANT') %}
+              <th>Statut</th>
+              <th class="text-center">Actions</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for inscription in inscriptions %}
+              <tr>
+                {% if not is_granted('ROLE_APPRENANT') %}
+                <td>{{ inscription.numeroInsc ?: ('Insc' ~ '%04d'|format(inscription.id)) }}</td>
+                {% endif %}
+                <td>{{ inscription.apprenant ? inscription.apprenant.firstName ~ ' ' ~ inscription.apprenant.lastName : '-' }}</td>
+                
+                <td>{{ inscription.formation ? inscription.formation.titre : '-' }}</td>
+                <td>{{ inscription.dateInsc ? inscription.dateInsc|date('d/m/Y') : '-' }}</td>
+                {% if not is_granted('ROLE_APPRENANT') %}
+                <td>{{ inscription.statutInsc ?: '-' }}</td>
+                <td class="text-center">
+                  
+                  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editInscriptionModal{{ inscription.id }}">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  
+                  <form action="{{ path('delete_inscription', {'id': inscription.id}) }}" method="post" style="display:inline-block;" onsubmit="return confirm('Annuler l'inscription ?');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ inscription.id) }}">
+                    <button class="btn btn-danger btn-sm"><i class="fas fa-ban"></i></button>
+                  </form>
+                </td>
+                {% endif %}
+              </tr>
+
+              <div class="modal fade" id="editInscriptionModal{{ inscription.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                  <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                      <h5 class="modal-title">Modifier l'inscription</h5>
+                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    {{ form_start(editForms[inscription.id], {'action': path('edit_inscription', {'id': inscription.id}), 'method':'POST'}) }}
+                    <div class="modal-body">
+                      <div class="row">
+                      
+                        <div class="col-md-12">{{ form_row(editForms[inscription.id].formation) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[inscription.id].apprenant) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[inscription.id].dateInsc) }}</div>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                      <button type="submit" class="btn btn-primary">Modifier</button>
+                    </div>
+                    {{ form_end(editForms[inscription.id]) }}
+                  </div>
+                </div>
+              </div>
+
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center text-muted">Aucune inscription trouvée.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal fade" id="addInscriptionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Ajouter une inscription</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      {{ form_start(form, {'action': path('add_inscription'), 'method':'POST'}) }}
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-12" style="padding-top: 10px;">{{ form_row(form.formation) }}</div>
+          <div class="col-md-8">{{ form_row(form.apprenant) }}</div>
+          <div class="col-md-4">{{ form_row(form.dateInsc) }}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+      {{ form_end(form) }}
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+{% endblock %}
+
+{% block javascripts %}
+  {{ parent() }}
+
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap4.min.css">
+
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap4.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.colVis.min.js"></script>
+
+  <script>
+    $(document).ready(function () {
+      var table = $('#inscriptionTable').DataTable({
+        responsive: true,
+        lengthChange: true,
+        autoWidth: false,
+        dom: 'Bfrtip',
+        buttons: [
+          { extend: 'copy', text: 'Copier' },
+          { extend: 'csv', text: 'CSV' },
+          { extend: 'excel', text: 'Excel' },
+          { extend: 'pdf', text: 'PDF' },
+          { extend: 'print', text: 'Imprimer' },
+          { extend: 'colvis', text: 'Colonnes' }
+        ],
+        language: {
+          url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json"
+        }
+      });
+
+      table.buttons().container().appendTo('#datatable-buttons');
+    });
+  </script>
+
+  <script>
+    // Prefill and auto-open addInscriptionModal when called with query params
+    document.addEventListener('DOMContentLoaded', function () {
+      const params = new URLSearchParams(window.location.search);
+      const apprenantId = params.get('apprenant_id');
+      const formationId = params.get('formation');
+
+      if (!apprenantId && !formationId) return;
+
+      // find form fields by generated ids (form_ prefix used by Symfony form)
+      const formationField = document.querySelector('[id$="_formation"]');
+      const apprenantField = document.querySelector('[id$="_apprenant"]');
+      const dateField = document.querySelector('[id$="_dateInsc"]');
+
+      // set today's date for date input (YYYY-MM-DD)
+      if (dateField) {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        dateField.value = `${yyyy}-${mm}-${dd}`;
+      }
+
+      // set select values if fields present
+      if (formationField && formationId) {
+        // if option exists, set it; otherwise leave as is
+        const opt = formationField.querySelector(`option[value="${formationId}"]`);
+        if (opt) {
+          formationField.value = formationId;
+          formationField.dispatchEvent(new Event('change'));
+        }
+      }
+
+      if (apprenantField && apprenantId) {
+        const optA = apprenantField.querySelector(`option[value="${apprenantId}"]`);
+        if (optA) {
+          apprenantField.value = apprenantId;
+          apprenantField.dispatchEvent(new Event('change'));
+        }
+      }
+
+      // show a small confirmation inside the modal body
+      const modalEl = document.getElementById('addInscriptionModal');
+      if (modalEl) {
+        const bootstrapModal = new bootstrap.Modal(modalEl);
+        // insert a temporary alert into modal body
+        const body = modalEl.querySelector('.modal-body');
+        if (body) {
+          const info = document.createElement('div');
+          info.className = 'alert alert-info';
+          let msg = 'Vous allez vous inscrire';
+          if (formationField && formationField.selectedOptions.length) {
+            msg += ' à « ' + formationField.selectedOptions[0].text + ' »';
+          }
+          info.textContent = msg + ' — la date d\'inscription est renseignée au jour.';
+          // insert at top
+          body.insertAdjacentElement('afterbegin', info);
+        }
+
+        // open modal
+        bootstrapModal.show();
+      }
+    });
+  </script>
+
+{% endblock %}

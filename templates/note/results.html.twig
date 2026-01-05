@@ -1,0 +1,33 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}
+  <title>Résultats apprenant</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          Résultats de {{ apprenant.firstName ~ ' ' ~ apprenant.lastName }}
+          {% if formation is defined and formation %}
+            - {{ formation.titre }}
+          {% endif %}
+        </h3>
+      </div>
+      <div class="card-body">
+        {% if formation is defined and formation %}
+          <p><strong>Formation :</strong> {{ formation.titre }}</p>
+        {% endif %}
+
+        <p class="text-muted">Moyenne calculée à partir des notes de cet étudiant pour les évaluations rattachées à cette formation (i.e. notes liées aux évaluations de ce cours).</p>
+
+        <p><strong>Moyenne des notes :</strong> {{ average is not null ? average|number_format(2, '.', ',') : 'N/A' }}</p>
+
+        <a class="btn btn-secondary" href="{{ path('list_note') }}">Retour</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

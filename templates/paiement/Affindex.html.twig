@@ -1,0 +1,88 @@
+{% extends 'Layout.html.twig' %}
+
+{% block title %}
+  <title>Paiements</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Liste des paiements</h3>
+       
+      </div>
+
+      <div class="card-body">
+        {% for message in app.flashes('success') %}
+          <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('error') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('danger') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        <table id="paiementTable" class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <th>Numéro</th>
+              <th>Inscription</th>
+              <th>Apprenant</th>
+              <th>versement</th>
+              <th>Reste</th>
+              <th>Moyen</th>
+              <th>Date</th>
+              <th>Statut</th>
+              <th>Reçu transfert</th>
+              
+            </tr>
+          </thead>
+          <tbody>
+            {% for paiement in paiements %}
+              <tr>
+                <td>{{ paiement.numeroPaiement ?: ('Paie' ~ '%04d'|format(paiement.id)) }}</td>
+                <td>{{ paiement.inscription ? paiement.inscription.numeroInsc ~ ' -- ' ~ paiement.inscription.formation.titre  : '-' }}</td>
+                <td>{{ paiement.inscription.apprenant ? paiement.inscription.apprenant.firstName ~ ' ' ~ paiement.inscription.apprenant.lastName : '-' }}</td>
+                <td>{{ paiement.avance ? paiement.avance|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</td>
+                <td>{{ paiement.avance ? paiement.reste|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</td>
+                <td>{{ paiement.moyen ?: '-' }}</td>
+                <td>{{ paiement.date ? paiement.date|date('d/m/Y') : '-' }}</td>
+                <td>{{ paiement.statutPaiement ?: '-' }}</td>
+                <td>
+                  {% if paiement.fichierPaiement %}
+                    <a href="{{ asset('uploads/paiements/' ~ paiement.fichierPaiement) }}" target="_blank">
+                      📄 {{ paiement.moyen ?: 'Paiement' }}
+                    </a>
+                  {% else %}
+                    <span class="text-muted">Aucun fichier</span>
+                  {% endif %}
+                </td>
+                
+              </tr>
+
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center text-muted">Aucun paiement trouvé.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('input', function (e) {
+    if (e.target.id === '{{ form.avance.vars.id }}') {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    }
+});
+</script>
+ {% endblock %}
+

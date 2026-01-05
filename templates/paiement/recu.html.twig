@@ -1,0 +1,369 @@
+<head>
+	<style>
+		body {
+			margin: 0;
+			padding: 0;
+			background-color: #FAFAFA;
+			font: 6pt "Tahoma";
+		}
+		body {
+			background: rgb(300, 300, 300);
+		}
+		page[size="A4"] {
+			background: white;
+			width: 21cm;
+			height: 29.7cm;
+			display: block;
+			margin: 0 auto 0.5cm 100px;
+			box-shadow: 0 0 0.5cm rgba(0, 0, 0, 0.5);
+		}
+		@media print {
+			body,
+			page[size="A4"] {
+				margin: 0;
+				box-shadow: 0;
+			}
+		}
+		<page size="A4" > </page > <page size="A4" > </page > <page size="A4" > </page > #centrer {
+			background-color: #ededed;
+			margin-left: 30px; /*margin-left: none; si tu veux que ta page colle la bordure de gauche*/
+			margin-right: 50%;
+			width: 800px;
+			text-align: center;
+
+		}
+
+		table {
+			font-family: arial, sans-serif;
+			border-collapse: collapse;
+			width: 100%;
+		}
+
+		td,
+		th {
+			border: 0;
+			text-align: left;
+			padding: 2px;
+		}
+	</style>
+	<meta charset="UTF-8">
+</head>
+	<body onload="window.print();">
+		    <br/>
+			<br/>
+			<br/>
+			
+			<div id="centrer" style="width: 60%; margin-left: 40%; position: absolute;">
+				<h1>Reçu de paiement</h1>
+       
+			</div>
+		</div> 
+		<br/>
+			<br/>
+			<br/>
+			<br/>
+            <br/>
+			<br/>
+			<br/>
+            <br/>
+			<br/>
+			<br/>
+            <br/>
+			<br/>
+			<br/>		
+		<div>
+			
+			<table style="width:100%; margin-top: 3px;" >
+				<tr>
+					<td>Reçu n°
+						{{ paiement.numeroPaiement }}
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					</td>
+					<td>
+						inscription :
+						<b>{{ paiement.inscription ? paiement.inscription.numeroInsc : '-' }}</b>
+					</td>
+                    
+				</tr>
+			</table>
+             <br/>
+			<br/>
+			<br/>
+      		<table style="width:100%; margin-top: 3px;" >
+				<tr>
+                    <td>
+						Apprenant :
+						<b>{{ paiement.inscription ? paiement.inscription.apprenant.firstName ~ ' ' ~ paiement.inscription.apprenant.lastName : '-' }}</b>
+					</td>
+					<td>
+						Formation :
+						<b>{{ paiement.inscription ? paiement.inscription.formation.titre : '-' }}</b>
+					</td>
+					</tr>
+				</table>
+             <br/>
+			<br/>
+			<br/>
+			<table style="width:100%; margin-top: 3px;" >
+				<tr>	
+					<td style="text-align: left ;">
+						Montant de formation :
+						<b>{{ paiement.inscription ? paiement.inscription.formation.tarif|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</b>
+            		&nbsp;
+					</td>
+					<td style="text-align: left ;">
+						Montant versé :
+						<b>{{ paiement.avance ? paiement.avance|number_format(0, ',', ' ') ~ ' FCFA' : '0 FCFA' }}</b>
+            			
+					</td>
+				</tr>
+            </table>
+             <br/>
+			<br/>
+			<br/>
+						
+			<table style="width:100%; margin-top: 3px;" >
+				<tr>
+                    <td>
+						Reliquat :
+						<b>{{ paiement.reste ? paiement.reste|number_format(0, ',', ' ') ~ ' FCFA' : '0 FCFA' }}</b>
+            		&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					
+					
+					</td>	
+					<td>
+						Date :
+						<b>{{ paiement.date ? paiement.date|date('d/m/Y') : '-' }}</b>
+					</td>
+				</tr>
+            </table>
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					
+      	
+			<table style="width:100%">
+				<tr>
+					<td></td>
+				</tr>
+			</table>
+			<table style="width:100%">
+				<tr>
+					<td></td>
+				</tr>
+			</table>
+		
+
+			<br/>
+			<br/>
+			<br/>
+			<br/>
+			<br/>
+			<br/>
+			<br/> 
+			<td style="width:90%; text-align: right; font-size: .9em;"></td>
+			<h3 style="text-align: right;">signature</h3>
+			<table style="width:100%">
+				<tr>
+					<td style="width:50%; text-align: right;">
+				
+				<tr>
+					<td style="width: 50%; font-size: .5em;text-align: right;">
+						
+					</td>
+				</tr>
+			</table>
+            <br/>
+			<br/>
+			<br/>
+            <br/>
+			<br/>
+			----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+		</div>
+    	    <br/>
+			<br/>
+			<br/>
+			
+			<div id="centrer" style="width: 60%; margin-left: 40%; position: absolute;">
+				<h1>Reçu de paiement</h1>
+			</div>
+		</div> 
+		<br/>
+			<br/>
+			<br/>
+			<br/>
+            <br/>
+			<br/>
+			<br/>
+            <br/>
+			<br/>
+			<br/>
+            <br/>
+			<br/>
+			<br/>
+		<div>
+			<table style="width:100%; margin-top: 3px;" >
+				<tr>
+					<td>Reçu n°
+						{{ paiement.numeroPaiement }}
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					</td>
+					<td>
+						inscription :
+						<b>{{ paiement.inscription ? paiement.inscription.numeroInsc : '-' }}</b>
+					</td>
+                    
+				</tr>
+			</table>
+             <br/>
+			<br/>
+			<br/>
+      		<table style="width:100%; margin-top: 3px;" >
+				<tr>
+                    <td>
+						Apprenant :
+						<b>{{ paiement.inscription ? paiement.inscription.apprenant.firstName ~ ' ' ~ paiement.inscription.apprenant.lastName : '-' }}</b>
+					</td>
+					<td>
+						Formation :
+						<b>{{ paiement.inscription ? paiement.inscription.formation.titre : '-' }}</b>
+					</td>
+					</tr>
+				</table>
+             <br/>
+			<br/>
+			<br/>
+			<table style="width:100%; margin-top: 3px;" >
+				<tr>	
+					<td style="text-align: left ;">
+						Montant de formation :
+						<b>{{ paiement.inscription ? paiement.inscription.formation.tarif|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</b>
+            		&nbsp;
+					</td>
+					<td style="text-align: left ;">
+						Montant versé :
+						<b>{{ paiement.avance ? paiement.avance|number_format(0, ',', ' ') ~ ' FCFA' : '0 FCFA' }}</b>
+            			
+					</td>
+				</tr>
+            </table>
+             <br/>
+			<br/>
+			<br/>
+						
+			<table style="width:100%; margin-top: 3px;" >
+				<tr>
+                    <td>
+						Reliquat :
+						<b>{{ paiement.reste ? paiement.reste|number_format(0, ',', ' ') ~ ' FCFA' : '0 FCFA' }}</b>
+            		&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					
+					
+					</td>	
+					<td>
+						Date :
+						<b>{{ paiement.date ? paiement.date|date('d/m/Y') : '-' }}</b>
+					</td>
+				</tr>
+            </table>
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					&nbsp;
+					
+      	
+			<table style="width:100%">
+				<tr>
+					<td></td>
+				</tr>
+			</table>
+			<table style="width:100%">
+				<tr>
+					<td></td>
+				</tr>
+			</table>
+		
+
+			<br/>
+			<br/>
+			<br/>
+			<br/>
+			<br/>
+			<br/>
+			<br/> 
+			<td style="width:90%; text-align: right; font-size: .9em;"></td>
+			<h3 style="text-align: right;">signature</h3>
+			<table style="width:100%">
+				<tr>
+					<td style="width:50%; text-align: right;">
+				
+				<tr>
+					<td style="width: 50%; font-size: .5em;text-align: right;">
+						
+					</td>
+				</tr>
+			</table>
+	</body>
+ </body>
+

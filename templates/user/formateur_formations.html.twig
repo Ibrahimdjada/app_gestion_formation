@@ -1,0 +1,27 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}
+  <title>Formations du formateur</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Formations de {{ formateur.firstName ~ ' ' ~ formateur.lastName }}</h3>
+      </div>
+      <div class="card-body">
+        <ul>
+          {% for f in formations %}
+            <li>{{ f.titre }} — <a href="{{ path('show_formation', {'id': f.id}) }}">Voir</a></li>
+          {% else %}
+            <li>Aucune formation trouvée.</li>
+          {% endfor %}
+        </ul>
+        <a class="btn btn-secondary" href="{{ path('list_formateur') }}">Retour</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,65 @@
+
+{% extends 'layout.html.twig' %}
+
+{% block title %}Réclamations des apprenants{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">Réclamations des apprenants</h2>
+    <div class="card shadow">
+        <div class="card-body">
+                        <table class="table table-striped table-hover align-middle">
+                            <thead class="thead-dark">
+                                <tr>
+                                    <th>Apprenant</th>
+                                    <th>Type</th>
+                                    <th>Commentaire</th>
+                                    <th>Fichier</th>
+                                    <th>Date</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for reclamation in reclamations %}
+                                    <tr>
+                                        <td>
+                                            {% if reclamation.apprenant %}
+                                                <span class="fw-bold">{{ reclamation.apprenant.firstName }} {{ reclamation.apprenant.lastName }}</span><br>
+                                                <small class="text-muted">{{ reclamation.apprenant.email }}</small>
+                                            {% else %}-{% endif %}
+                                        </td>
+                                        <td>{{ reclamation.typeTick }}</td>
+                                        <td>{{ reclamation.descTick ?: '-' }}</td>
+                                        <td>
+                                            {% if reclamation.fichierTick %}
+                                                <a href="{{ asset('uploads/tickets/' ~ reclamation.fichierTick) }}" target="_blank" class="btn btn-sm btn-outline-primary">Voir</a>
+                                            {% else %}-{% endif %}
+                                        </td>
+                                        <td>{{ reclamation.getCreatedAt() ? reclamation.getCreatedAt()|date('d/m/Y H:i') : '-' }}</td>
+                                        <td>
+                                            <span class="badge {% if reclamation.statutTick == 'Nouveau' %}bg-warning text-dark{% elseif reclamation.statutTick == 'Traité' %}bg-success{% elseif reclamation.statutTick == 'Pris en charge' %}bg-info text-dark{% elseif reclamation.statutTick == 'Rejeté' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                                {{ reclamation.statutTick }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                                                    <form method="post" action="{{ path('admin_reclamation_action', {'id': reclamation.id}) }}" style="display:inline-block;">
+                                                                        <input type="hidden" name="_token" value="{{ csrf_token('reclamation_action' ~ reclamation.id) }}">
+                                                                        {% if reclamation.statutTick == 'Nouveau' %}
+                                                                            <button name="action" value="pris" class="btn btn-sm btn-info">Prise en charge</button>
+                                                                            <button name="action" value="rejete" class="btn btn-sm btn-danger">Rejeter</button>
+                                                                        {% elseif reclamation.statutTick == 'Pris en charge' %}
+                                                                            <button name="action" value="traite" class="btn btn-sm btn-success">Traiter</button>
+                                                                        {% endif %}
+                                                                    </form>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="7" class="text-center text-muted">Aucune réclamation trouvée.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

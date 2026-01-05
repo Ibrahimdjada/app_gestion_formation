@@ -1,0 +1,521 @@
+{% extends 'Layout.html.twig' %}
+
+{% block title %}
+  <title>Formations</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Liste des formations</h3>
+        <div class="d-flex align-items-center gap-2">
+          {% if not is_granted('ROLE_APPRENANT') %}
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addFormationModal">
+              <i class="fas fa-formation-plus"></i> Ajouter une formation
+            </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card-body">
+       {% for message in app.flashes('success') %}
+          <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('error') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('danger') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        <table id="formationTable" class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <th>Titre</th>
+              <th>Formateur</th>
+              <th>Date début</th>
+              <th>Date fin</th>
+              <th>Tarif</th>
+              {% if not is_granted('ROLE_APPRENANT') %}
+              <th>Statut</th>
+              <th>Créé par</th>
+              {% endif %}
+              <th class="text-center">Modules</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for formation in formations %}
+              <tr>
+                <td>{{ formation.titre }}</td>
+                <td>{{ formation.userForm ? formation.userForm.firstname ~ ' ' ~ formation.userForm.lastname : '-' }}</td>
+                <td>{{ formation.dateDebut|date('d/m/Y') }}</td>
+                <td>{{ formation.dateFin|date('d/m/Y') }}</td>
+                <td>{{ formation.tarif|number_format(0, ',', ' ') }} FCFA</td>
+                {% if not is_granted('ROLE_APPRENANT') %}
+                <td>{{ formation.statut }}</td>
+                <td>{{ formation.createdBy ? formation.createdBy.firstname ~ ' ' ~ formation.createdBy.lastname : '-' }}</td>
+                {% endif %}
+                <td class="text-center">
+                 
+                  <button class="btn btn-info btn-sm"
+                          data-bs-toggle="modal"
+                          data-bs-target="#listModulesModal{{ formation.id }}"
+                          title="Voir les modules">
+                    <i class="fas fa-list"></i> Liste
+                  </button>
+
+                  {% if not is_granted('ROLE_APPRENANT') %}
+                    <button class="btn btn-success btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addModuleModal{{ formation.id }}"
+                            title="Ajouter un module">
+                      <i class="fas fa-plus"></i> Ajout
+                    </button>
+                  {% endif %}
+
+                </td>
+                <div class="modal fade" id="addModuleModal{{ formation.id }}" tabindex="-1">
+                  <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+
+                      <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title">
+                          Ajouter un module – {{ formation.titre }}
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                      </div>
+
+                      {{ form_start(moduleForms[formation.id], {
+                        action: path('add_module', { id: formation.id }),
+                        method: 'POST',
+                        attr: { enctype: 'multipart/form-data' }
+                      }) }}
+
+                      <div class="modal-body">
+                        <div class="row">
+                          <div class="col-md-6">{{ form_row(moduleForms[formation.id].titreMod) }}</div>
+                          <div class="col-md-6">{{ form_row(moduleForms[formation.id].ordre) }}</div>
+                          <div class="col-md-6">{{ form_row(moduleForms[formation.id].dateDebutMod) }}</div>
+                          <div class="col-md-6">{{ form_row(moduleForms[formation.id].dateFinMod) }}</div>
+                          <div class="col-md-12" style="padding-top: 20px;">
+                              {{ form_row(moduleForms[formation.id].fichierSupport) }}
+                          </div>
+
+                        </div>
+                      </div>
+
+                      <div class="modal-footer">
+                        <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button class="btn btn-success">Enregistrer</button>
+                      </div>
+
+                      {{ form_end(moduleForms[formation.id]) }}
+
+                    </div>
+                  </div>
+                </div>
+
+                <td class="text-center">
+                  {% if is_granted('ROLE_APPRENANT') %}
+                    <button type="button" class="btn btn-primary btn-sm btn-inscrire"
+                            data-formation-id="{{ formation.id }}"
+                            data-formation-title="{{ formation.titre|e('html_attr') }}">
+                      <i class="fas fa-file-signature"></i> S'inscrire
+                    </button>
+                  {% else %}
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editformationModal{{ formation.id }}">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <form action="{{ path('delete_formation', {'id': formation.id}) }}" method="post" style="display:inline-block;" onsubmit="return confirm('Supprimer cet formation ?');">
+                      <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ formation.id) }}">
+                      <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+              
+              <div class="modal fade" id="editformationModal{{ formation.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                  <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                      <h5 class="modal-title">Modifier {{ formation.userForm.firstName }} {{ formation.userForm.lastName }}</h5>
+                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    {{ form_start(editForms[formation.id], {'action': path('edit_formation', {'id': formation.id}), 'method':'POST'}) }}
+                    <div class="modal-body">
+                      <div class="row">
+                        <div class="col-md-6">{{ form_row(editForms[formation.id].titre) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[formation.id].tarif) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[formation.id].description) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[formation.id].userForm) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[formation.id].dateFin) }}</div>
+                        
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                      <button type="submit" class="btn btn-primary">Modifier</button>
+                    </div>
+                    {{ form_end(editForms[formation.id]) }}
+                  </div>
+                </div>
+              </div>
+
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center text-muted">Aucun formation trouvé.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% for formation in formations %}
+
+        <!-- LISTE MODULES PAR FORMATION -->
+        <div class="modal fade" id="listModulesModal{{ formation.id }}" tabindex="-1">
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+              <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">Modules de {{ formation.titre }}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              </div>
+
+              <div class="modal-body">
+                {% if formation.module|length > 0 %}
+                  <table class="table table-bordered">
+                    <thead>
+                      <tr>
+                        <th>Titre</th>
+                        <th>Ordre</th>
+                        <th>Date début</th>
+                        <th>Date fin</th>
+                        <th>Supports</th>
+                        {% if not is_granted('ROLE_APPRENANT') %}
+                        <th class="text-center">Actions</th>
+                        {% endif %}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for module in formation.module %}
+                        <tr>
+                          <td>{{ module.titreMod }}</td>
+                          <td>{{ module.ordre }}</td>
+                          <td>{{ module.dateDebutMod|date('d/m/Y') }}</td>
+                          <td>{{ module.dateFinMod|date('d/m/Y') }}</td>
+                          
+                          
+                          <td>
+                          
+                                {% for support in module.supportCours %}
+                               <li>
+                                  <a href="{{ asset('uploads/supports/' ~ support.fichierSupport) }}" target="_blank">
+                                    📄 {{ support.titreSupport }}
+                                  </a>
+                                </li>
+                              {% else %}
+                                <span class="text-muted">Aucun support</span>
+                              {% endfor %}
+                            </td>
+                          
+                          
+                            {% if not is_granted('ROLE_APPRENANT') %}
+                            <td class="text-center">
+                              <button class="btn btn-success btn-sm"
+                                      data-bs-toggle="modal"
+                                      data-bs-target="#addSupportModal{{ module.id }}">
+                                <i class="fas fa-file-upload"></i>
+                              </button>
+
+                              <form method="post" action="{{ path('delete_module', {id: module.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete_module' ~ module.id) }}">
+                                <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                              </form>
+                              </td>
+                            {% endif %}
+                          
+                        </tr>
+                      {% endfor %}
+                      </tbody>
+                    </table>
+                  {% else %}
+                    <p>Aucun module</p>
+                  {% endif %}
+
+                </div> 
+
+              </div> 
+            </div> 
+          </div> 
+                    {% for module in formation.module %}
+            <div class="modal fade" id="addSupportModal{{ module.id }}" tabindex="-1">
+              <div class="modal-dialog">
+                <div class="modal-content">
+
+                  <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Ajouter un support – {{ module.titreMod }}</h5>
+                    <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                  </div>
+
+                  {{ form_start(supportForms[module.id], {
+                        action: path('add_support', { id: module.id }),
+                        method: 'POST',
+                        attr: { enctype: 'multipart/form-data' }
+                  }) }}
+
+                  <div class="modal-body">
+                    {{ form_row(supportForms[module.id].fichierSupport) }}
+                  </div>
+
+                  <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button class="btn btn-success">Ajouter</button>
+                  </div>
+
+                  {{ form_end(supportForms[module.id]) }}
+
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+
+        {% endfor %}
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Inscription confirmation modal (for apprenants) -->
+<div class="modal fade" id="confirmInscriptionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Confirmer l'inscription</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmInscriptionMessage"></div>
+        <form id="confirmInscriptionForm">
+          <input type="hidden" name="formation" id="confirm_formation">
+          <input type="hidden" name="apprenant" id="confirm_apprenant" value="{{ app.user.id }}">
+          <input type="hidden" name="dateInsc" id="confirm_dateInsc">
+          <input type="hidden" name="_token" value="{{ csrf_token('inscription_ajax') }}">
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" id="confirmInscriptionBtn" class="btn btn-primary">Confirmer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addFormationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Ajouter un formation</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      {{ form_start(form, {'action': path('add_formation'), 'method':'POST'}) }}
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6">{{ form_row(form.titre) }}</div>
+          <div class="col-md-6">{{ form_row(form.tarif) }}</div>
+          <div class="col-md-6" style="padding-top: 15px;">{{ form_row(form.description) }}</div>
+          <div class="col-md-6" style="padding-top: 25px;">{{ form_row(form.userForm) }}</div>
+          <div class="col-md-6" style="padding-top: 10px;">{{ form_row(form.dateDebut) }}</div>
+          <div class="col-md-6" style="padding-top: 10px;">{{ form_row(form.dateFin) }}</div>
+
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+      {{ form_end(form) }}
+    </div>
+  </div>
+</div>
+
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form').forEach(form => {
+        const start = form.querySelector('input[name$="[dateDebutMod]"]');
+        const end   = form.querySelector('input[name$="[dateFinMod]"]');
+
+        if (start && end) {
+            start.addEventListener('change', () => {
+                end.min = start.value;
+            });
+        }
+    });
+});
+</script>
+
+{% endblock %}
+
+
+{% block javascripts %}
+  {{ parent() }}
+
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap4.min.css">
+
+  <!-- DataTables JS -->
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+
+  <!-- DataTables Buttons -->
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap4.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.colVis.min.js"></script>
+
+  <script>
+    $(document).ready(function () {
+      var table = $('#formationTable').DataTable({
+        responsive: true,
+        lengthChange: true,
+        autoWidth: false,
+        dom: 'Bfrtip',
+        buttons: [
+          { extend: 'copy', text: 'Copier' },
+          { extend: 'csv', text: 'CSV' },
+          { extend: 'excel', text: 'Excel' },
+          { extend: 'pdf', text: 'PDF' },
+          { extend: 'print', text: 'Imprimer' },
+          { extend: 'colvis', text: 'Colonnes' }
+        ],
+        language: {
+          url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json"
+        }
+      });
+
+      table.buttons().container().appendTo('#datatable-buttons');
+    });
+  </script>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const modalEl = document.getElementById('confirmInscriptionModal');
+      const bsModal = modalEl ? new bootstrap.Modal(modalEl) : null;
+      let activeButton = null;
+
+      document.querySelectorAll('.btn-inscrire').forEach(btn => {
+        btn.addEventListener('click', function (e) {
+          activeButton = btn;
+          const formationId = btn.getAttribute('data-formation-id');
+          const formationTitle = btn.getAttribute('data-formation-title');
+          const msgEl = document.getElementById('confirmInscriptionMessage');
+          if (msgEl) {
+            msgEl.innerHTML = `<p>Voulez-vous vous inscrire à la formation <strong>${formationTitle}</strong> ?</p>`;
+          }
+
+          // set form values
+          const fField = document.getElementById('confirm_formation');
+          const dateField = document.getElementById('confirm_dateInsc');
+          if (fField) fField.value = formationId;
+          if (dateField) {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            dateField.value = `${yyyy}-${mm}-${dd}`;
+          }
+
+          if (bsModal) bsModal.show();
+        });
+      });
+
+      const confirmBtn = document.getElementById('confirmInscriptionBtn');
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', function () {
+          const form = document.getElementById('confirmInscriptionForm');
+          const url = '{{ path('add_inscription_ajax') }}';
+          const data = new FormData(form);
+
+          fetch(url, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(r => r.json())
+            .then(json => {
+              if (json.status === 'success') {
+                // show success alert
+                const msgEl = document.getElementById('confirmInscriptionMessage');
+                if (msgEl) msgEl.innerHTML = `<div class="alert alert-success">${json.message}</div>`;
+                // disable the original button and change text
+                if (activeButton) {
+                  activeButton.classList.remove('btn-primary');
+                  activeButton.classList.add('btn-secondary');
+                  activeButton.innerHTML = '<i class="fas fa-clock"></i> En attente';
+                  activeButton.disabled = true;
+                }
+                setTimeout(() => { if (bsModal) bsModal.hide(); }, 1000);
+              } else {
+                const msgEl = document.getElementById('confirmInscriptionMessage');
+                if (msgEl) msgEl.innerHTML = `<div class="alert alert-danger">${json.message}</div>`;
+              }
+            }).catch(err => {
+              const msgEl = document.getElementById('confirmInscriptionMessage');
+              if (msgEl) msgEl.innerHTML = `<div class="alert alert-danger">Erreur réseau.</div>`;
+            });
+        });
+      }
+    });
+  </script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const form = document.querySelector("#addFormationModal form");
+      const dateFinInput = form.querySelector("input[name$='[dateFin]']");
+      const titreInput = form.querySelector("input[name$='[titre]']");
+      const tarifInput = form.querySelector("input[name$='[tarif]']");
+
+      form.addEventListener("submit", function (e) {
+        
+        const dateDebut = new Date();
+        const dateFin = new Date(dateFinInput.value);
+        const titre = titreInput.value.trim();
+        const tarif = parseFloat(tarifInput.value);
+
+        let erreur = "";
+
+        
+        if (!titre) {
+          erreur = "Le titre est obligatoire.";
+        }
+        
+        else if (isNaN(tarif) || tarif <= 0) {
+          erreur = "Le tarif doit être supérieur à zéro.";
+        }
+        
+        else if (dateFin <= dateDebut) {
+          erreur = "La date de fin doit être postérieure à aujourd’hui.";
+        }
+
+        if (erreur) {
+          e.preventDefault(); 
+          alert(erreur);
+          return false;
+        }
+      });
+    });
+  </script>
+  {% endblock %} 
+   
+
+  
+
+

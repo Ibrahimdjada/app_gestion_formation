@@ -1,0 +1,195 @@
+{% extends 'Layout.html.twig' %}
+
+{% block title %}
+  <title>Paiements</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Liste des paiements</h3>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addPaiementModal">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+        <div >
+          <a href="{{ path('liste_paiements_annulees') }}" class="btn btn-danger btn-sm ml-3">
+            <i class="fa fa-ban"></i>
+            paiements annulées
+          </a>
+        </div>
+      </div>
+
+      <div class="card-body">
+        {% for message in app.flashes('success') %}
+          <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('error') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('danger') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        <table id="paiementTable" class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <th>Numéro</th>
+              <th>Inscription</th>
+              <th>Apprenant</th>
+              <th>versement</th>
+              <th>Reste</th>
+              <th>Moyen</th>
+              <th>Date</th>
+              <th>Statut</th>
+              <th>Reçu transfert</th>
+              <th class="text-center">Finaliser</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for paiement in paiements %}
+              <tr>
+                <td>{{ paiement.numeroPaiement ?: ('Paie' ~ '%04d'|format(paiement.id)) }}</td>
+                <td>{{ paiement.inscription ? paiement.inscription.numeroInsc ~ ' -- ' ~ paiement.inscription.formation.titre  : '-' }}</td>
+                <td>{{ paiement.inscription.apprenant ? paiement.inscription.apprenant.firstName ~ ' ' ~ paiement.inscription.apprenant.lastName : '-' }}</td>
+                <td>{{ paiement.avance ? paiement.avance|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</td>
+                <td>{{ paiement.avance ? paiement.reste|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</td>
+                <td>{{ paiement.moyen ?: '-' }}</td>
+                <td>{{ paiement.date ? paiement.date|date('d/m/Y') : '-' }}</td>
+                <td>{{ paiement.statutPaiement ?: '-' }}</td>
+                <td>
+                  {% if paiement.fichierPaiement %}
+                    <a href="{{ asset('uploads/paiements/' ~ paiement.fichierPaiement) }}" target="_blank">
+                      📄 {{ paiement.moyen ?: 'Paiement' }}
+                    </a>
+                  {% else %}
+                    <span class="text-muted">Aucun fichier</span>
+                  {% endif %}
+                </td>
+                <td class="text-center">
+                <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#finalizePaiementModal{{ paiement.id }}">
+                    <i class="fas fa-check"></i>
+                  </button>
+                </td>
+                <td class="text-center">
+                  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editPaiementModal{{ paiement.id }}">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  
+                  <a class="btn btn-warning btn-sm" href="{{ path('annuler_paiement', {'id': paiement.id}) }}" onclick="return confirm('Êtes-vous sûr de vouloir annuler ce paiement ?')">
+                      <i class="fa fa-ban"></i>
+                      <span class="sr-only">annuler</span>
+                    </a>
+                </td>
+              </tr>
+
+              <div class="modal fade" id="editPaiementModal{{ paiement.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                  <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                      <h5 class="modal-title">Modifier le paiement</h5>
+                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    {{ form_start(editForms[paiement.id], {'action': path('edit_paiement', {'id': paiement.id}), 'method':'POST'}) }}
+                    <div class="modal-body">
+                      <div class="row">
+                        <div class="col-md-6">{{ form_row(editForms[paiement.id].inscription) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[paiement.id].avance) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[paiement.id].moyen) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[paiement.id].statutPaiement) }}</div>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                      <button type="submit" class="btn btn-primary">Modifier</button>
+                    </div>
+                    {{ form_end(editForms[paiement.id]) }}
+                  </div>
+                </div>
+              </div>
+
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center text-muted">Aucun paiement trouvé.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal fade" id="addPaiementModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Ajouter un paiement</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      {{ form_start(form, {
+          'action': path('add_paiement'),
+          'method': 'POST',
+          'attr': {'enctype': 'multipart/form-data'}
+      }) }}
+
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6">{{ form_row(form.inscription) }}</div>
+          <div class="col-md-6">{{ form_row(form.avance) }}</div>
+          <div class="col-md-6">{{ form_row(form.moyen) }}</div>
+          <div class="col-md-6">{{ form_row(form.statutPaiement) }}</div>
+          <div class="col-md-12" style="padding-top: 25px;"  >
+          {{ form_row(form.fichierPaiement) }}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+      {{ form_end(form) }}
+    </div>
+  </div>
+</div>
+
+  {% for paiement in paiements %}
+    <div class="modal fade" id="finalizePaiementModal{{ paiement.id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title">Finaliser le paiement</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <form action="{{ path('finalize_paiement', {'id': paiement.id}) }}" method="post">
+            <div class="modal-body">
+              <p><strong>Inscription :</strong> {{ paiement.inscription ? paiement.inscription.numeroInsc : '-' }}</p>
+              <p><strong>Montant restant :</strong> {{ paiement.reste ? paiement.reste|number_format(0, ',', ' ') ~ ' FCFA' : '0 FCFA' }}</p>
+              <div class="mb-3">
+                <label for="reliquat{{ paiement.id }}">Reliquat (FCFA)</label>
+                <input id="reliquat{{ paiement.id }}" name="reliquat" class="form-control" type="float" step="0.01" min="0" max="{{ paiement.reste ?: 0 }}" required>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+              <button type="submit" class="btn btn-success">Valider</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('input', function (e) {
+    if (e.target.id === '{{ form.avance.vars.id }}') {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    }
+});
+</script>
+ {% endblock %}
+

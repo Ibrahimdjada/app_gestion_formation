@@ -1,0 +1,72 @@
+{% extends 'layout.html.twig' %}
+{% block title %}paiements annulées{% endblock %}
+{% block content %}
+<div class="modal fade show" id="modalpaiementsAnnulees" tabindex="-1" role="dialog" aria-labelledby="modalpaiementsAnnuleesLabel" aria-modal="true" style="display:block;background:rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-xl" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="modalpaiementsAnnuleesLabel">paiements annulées</h5>
+        <a href="{{ path('list_paiement') }}" class="close" aria-label="Fermer">
+          <span aria-hidden="true">&times;</span>
+        </a>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped table-sm">
+            <thead>
+              <tr>
+                <th>Numéro</th>
+                <th>Inscription</th>
+                <th>Apprenant</th>
+                <th>versement</th>
+                <th>Reste</th>
+                <th>Moyen</th>
+                <th>Date</th>
+                <th>Statut</th>
+                <th>Date annulation</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for paiement in paiements %}
+                <tr>
+                  <td>{{ paiement.numeroPaiement ?: ('Paie' ~ '%04d'|format(paiement.id)) }}</td>
+                <td>{{ paiement.inscription ? paiement.inscription.numeroInsc ~ ' -- ' ~ paiement.inscription.formation.titre  : '-' }}</td>
+                <td>{{ paiement.inscription.apprenant ? paiement.inscription.apprenant.firstName ~ ' ' ~ paiement.inscription.apprenant.lastName : '-' }}</td>
+                <td>{{ paiement.avance ? paiement.avance|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</td>
+                <td>{{ paiement.avance ? paiement.reste|number_format(0, ',', ' ') ~ ' FCFA' : '-' }}</td>
+                <td>{{ paiement.moyen ?: '-' }}</td>
+                <td>{{ paiement.date ? paiement.date|date('d/m/Y') : '-' }}</td>
+                <td>{{ paiement.statutPaiement ?: '-' }}</td>
+                  <td>{{ paiement.deletedAt ? paiement.deletedAt|date('Y-m-d H:i') : '' }}</td>
+                  <td>
+                    <a class="btn btn-success btn-sm" href="{{ path('annuler_paiement', {'id': paiement.id, 'restore': 1}) }}" onclick="return confirm('Restaurer cette paiement ?')">
+                      <i class="fa fa-undo"></i> Restaurer
+                    </a>
+                    <a class="btn btn-danger btn-sm" href="{{ path('delete_paiement', {'id': paiement.id}) }}" onclick="return confirm('Supprimer définitivement cette paiement ?')">
+                      <i class="fa fa-trash"></i> Supprimer
+                    </a>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="10" class="text-center">Aucune paiement annulée</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a href="{{ path('list_paiement') }}" class="btn btn-secondary">Fermer</a>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+body.modal-open {
+  overflow: hidden;
+}
+</style>
+<script>
+document.body.classList.add('modal-open');
+</script>
+{% endblock %}

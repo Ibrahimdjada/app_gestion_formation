@@ -1,0 +1,464 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}
+  <title>Mon espace - Apprenant</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  {% for message in app.flashes('success') %}
+    <div class="alert alert-success text-center">{{ message }}</div>
+  {% endfor %}
+  {% for message in app.flashes('error') %}
+    <div class="alert alert-danger text-center">{{ message }}</div>
+  {% endfor %}
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Contenus</h3>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6">
+            <h2>Mes inscriptions</h2>
+            {% if inscriptions is not empty %}
+              <ul class="list-group">
+                {% for insc in inscriptions %}
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <strong>{{ insc.numeroInsc ?: ('Insc' ~ '%04d'|format(insc.id)) }}</strong>
+                      <div>{{ insc.formation ? insc.formation.titre : '-' }}</div>
+                      <div><small>Statut: {{ insc.statutInsc ?: '-' }}</small></div>
+                    </div>
+                    <div>
+                      {% set hasPaiement = insc.paiements|length > 0 %}
+                      {% if not hasPaiement and insc.statutInsc != 'Confirmé' %}
+                        <button class="btn btn-success btn-sm paiement-btn" id="paiement-btn-{{ insc.id }}" data-toggle="modal" data-target="#paiementModal" data-insc-id="{{ insc.id }}" data-reste="{{ insc.formation.tarif }}">Faire paiement</button>
+                      {% endif %}
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+{# Modal Paiement placé en dehors du bloc d'inscription pour éviter tout conflit #}
+<div class="modal fade" id="paiementModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success">
+        <h5 class="modal-title">Paiement de la formation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="paiementForm" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="paiement[inscription]" id="paiement_inscription_id">
+          <div class="mb-3">
+            <label for="paiement_avance" class="form-label">Montant à payer</label>
+            <input type="float"  class="form-control" id="paiement_avance" min="1" required>
+          </div>
+          <div class="mb-3">
+            <label for="paiement_moyen" class="form-label">Moyen de paiement</label>
+            <select class="form-control" name="paiement[moyen]" id="paiement_moyen" required>
+              <option value="Especes">Espèces</option>
+              <option value="Mobile Money">Mobile Money</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="paiement_fichier" class="form-label">Justificatif (si Mobile Money)</label>
+            <input type="file" class="form-control" name="paiement[fichierPaiement]" id="paiement_fichier">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-success">Valider le paiement</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+           
+               {% else %}
+              <p>Aucune inscription pour le moment.</p>
+            {% endif %}
+
+           
+
+            <h3 class="mt-4">Mes réclamations</h3>
+            <div class="card mb-3">
+              <div class="card-body">
+                <table class="table table-sm table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th>Type</th>
+                      <th>Commentaire</th>
+                      <th>Fichier</th>
+                      <th>Date</th>
+                      <th>Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% if app.user and app.user.ticketSupports is not empty %}
+                      {% for reclamation in app.user.ticketSupports %}
+                        <tr>
+                          <td>{{ reclamation.typeTick }}</td>
+                          <td>{{ reclamation.descTick ?: '-' }}</td>
+                          <td>
+                            {% if reclamation.fichierTick %}
+                              <a href="{{ asset('uploads/tickets/' ~ reclamation.fichierTick) }}" target="_blank" class="btn btn-sm btn-outline-primary">Voir</a>
+                            {% else %}-{% endif %}
+                          </td>
+                          <td>{{ reclamation.getCreatedAt() ? reclamation.getCreatedAt()|date('d/m/Y H:i') : '-' }}</td>
+                          <td>
+                            <span class="badge {% if reclamation.statutTick == 'Nouveau' %}bg-warning text-dark{% elseif reclamation.statutTick == 'Traité' %}bg-success{% else %}bg-secondary{% endif %}">
+                              {{ reclamation.statutTick }}
+                            </span>
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    {% else %}
+                      <tr><td colspan="6" class="text-center text-muted">Aucune réclamation enregistrée.</td></tr>
+                    {% endif %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+             <h3 class="mt-3">Formations disponibles</h3>
+             
+            {% if availableFormations is not empty %}
+              {% if inscriptions is empty and modules is empty %}
+                <div class="row">
+                  {% for f in availableFormations %}
+                    <div class="col-12 mb-2">
+                      <div class="card">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                          <div>
+                            <h5 class="card-title mb-1">{{ f.titre }}</h5>&nbsp;&nbsp;&nbsp;
+                            <p class="mb-1 text-muted">{{ f.description ? f.description|striptags|slice(0,150) ~ (f.description|length > 150 ? '...' : '') : '' }}</p>
+                            <small class="text-muted">{{ f.dateDebut ? f.dateDebut|date('d/m/Y') : '' }} → {{ f.dateFin ? f.dateFin|date('d/m/Y') : '' }} · {{ f.tarif|number_format(0, ',', ' ') }} FCFA</small>
+                          </div>
+                          <div class="text-end">
+                            <button type="button" class="btn btn-primary btn-inscrire"
+                                    data-formation-id="{{ f.id }}"
+                                    data-formation-title="{{ f.titre|e('html_attr') }}">
+                              S'inscrire
+                            </button>
+                            <div class="mt-2 text-muted small">Pourquoi s'inscrire? <br>Accès aux supports & évaluations</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="list-group">
+                  {% for f in availableFormations %}
+                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ path('list_inscription') }}?apprenant_id={{ app.user.id }}">
+                      <div>
+                        <strong>{{ f.titre }}</strong><br>
+                        <small>{{ f.dateDebut ? f.dateDebut|date('d/m/Y') : '' }} → {{ f.dateFin ? f.dateFin|date('d/m/Y') : '' }}</small>
+                      </div>
+                      <span class="badge bg-primary">S'inscrire</span>
+                    </a>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% else %}
+              <p>Aucune formation disponible sans conflit.</p>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+          <div> <h2>Informations sur vos formations</h2></div>
+            <h5>Modules</h5>
+            {% if modules is not empty %}
+              <ul class="list-group">
+                {% for m in modules %}
+                  <li class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <strong>{{ m.titreMod }}</strong>
+                        <div class="small text-muted">Formation: {{ m.formation.titre }}</div>
+                      </div>
+                      <div>
+                        {% if m.supportCours is not empty %}
+                          {% for s in m.supportCours %}
+                            <div><a href="{{ asset('uploads/supports/' ~ s.fichierSupport) }}" target="_blank">📄 {{ s.titreSupport }}</a></div>
+                          {% endfor %}
+                        {% else %}
+                          <span class="text-muted">Aucun support</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p>Aucun module pour le moment.</p>
+            {% endif %}
+
+            <h5 class="mt-3">Évaluations</h5>
+            {% if evaluations is not empty %}
+              <ul class="list-group">
+                {% for e in evaluations %}
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <strong>{{ e.type }}</strong>
+                      <div class="small text-muted">{{ e.date ? e.date|date('d/m/Y') : '-' }} {% if e.formation %} • {{ e.formation.titre }}{% endif %}</div>
+                    </div>
+                    <div>
+                      {% if e.fichierEval %}
+                        <a href="{{ asset('uploads/evaluations/' ~ e.fichierEval) }}" target="_blank" class="btn btn-sm btn-outline-primary">Ouvrir</a>
+                      {% else %}
+                        <span class="text-muted small">Aucun fichier</span>
+                      {% endif %}
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p>Aucune évaluation trouvée.</p>
+            {% endif %}
+
+            <h5 class="mt-3">Mes notes</h5>
+            {% if notes is not empty %}
+              <ul class="list-group">
+                {% for n in notes %}
+                  <li class="list-group-item">{{ n.valeur is defined ? n.valeur : (n.note is defined ? n.note : '-') }} {% if n.evaluation %}<small>(Évaluation #{{ n.evaluation.id }})</small>{% endif %}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p>Aucune note disponible.</p>
+            {% endif %}
+
+            <h5 class="mt-3">Mes paiements</h5>
+            {% if paiements is defined and paiements is not empty %}
+              <ul class="list-group">
+                {% for p in paiements %}
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <strong>{{ p.numeroPaiement ?: ('#' ~ p.id) }}</strong> de {{ p.inscription ? p.inscription.numeroInsc ~ ' -- ' ~ p.inscription.formation.titre  : '-' }}</strong>
+                      <div><small>Date: {{ p.date ? p.date|date('d/m/Y') : '-' }} — Statut: {{ p.statutPaiement }}</small></div>
+                      <div><small>Montant payé: {{ p.avance is defined and p.avance ? p.avance |number_format(0, ',', ' ') ~ ' FCFA' : '-' }} — Reste: {{ p.reste |number_format(0, ',', ' ') ~ ' FCFA'}}</small></div>
+                      
+                      {% if p.fichierPaiement %}
+                        <div><a href="{{ asset('uploads/paiements/' ~ p.fichierPaiement) }}" target="_blank">Voir justificatif</a></div>
+                      {% endif %}
+                    </div>
+                    <div>
+                      {% if p.reste is defined and p.reste > 0 and p.statutPaiement != 'Payé' %}
+                        <button class="btn btn-warning btn-sm paiement-btn" id="finaliser-btn-{{ p.id }}" data-toggle="modal" data-target="#paiementModal" data-insc-id="{{ p.inscription.id }}" data-reste="{{ p.reste }}">Finaliser paiement</button>
+                      {% endif %}
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p>Aucun paiement enregistré.</p>
+            {% endif %}
+
+            <div class="mt-3">
+              <button id="openTicketBtn" class="btn btn-warning" data-toggle="modal" data-target="#ticketSupportModal">Créer une réclamation</button>
+            </div>
+          {# Modal pour le formulaire de réclamation #}
+          <div class="modal fade" id="ticketSupportModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-warning">
+                  <h5 class="modal-title">Créer une réclamation</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  {% for message in app.flashes('success') %}
+                    <div class="alert alert-success text-center" id="ticket-success-message">{{ message }}</div>
+                    <script>
+                      setTimeout(function() {
+                        var modal = document.getElementById('ticketSupportModal');
+                        var bsModal = bootstrap.Modal.getInstance(modal);
+                        if (bsModal) { bsModal.hide(); }
+                      }, 2000);
+                    </script>
+                  {% endfor %}
+                  {% for message in app.flashes('error') %}
+                    <div class="alert alert-danger text-center">{{ message }}</div>
+                  {% endfor %}
+                  {{ form_start(form, {
+                    'attr': {
+                      'enctype': 'multipart/form-data',
+                      'action': path('ticket_support_create'),
+                      'method': 'POST'
+                    }
+                  }) }}
+                      <div class="mb-3">
+                          {{ form_label(form.typeTick) }}
+                          {{ form_widget(form.typeTick, {'attr': {'class': 'form-control'}}) }}
+                          {{ form_errors(form.typeTick) }}
+                      </div>
+                      <div class="mb-3">
+                          {{ form_label(form.descTick) }}
+                          {{ form_widget(form.descTick, {'attr': {'class': 'form-control'}}) }}
+                          {{ form_errors(form.descTick) }}
+                      </div>
+                      <div class="mb-3">
+                          {{ form_label(form.fichierTick) }}
+                          {{ form_widget(form.fichierTick, {'attr': {'class': 'form-control'}}) }}
+                          {{ form_errors(form.fichierTick) }}
+                      </div>
+                      <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                          <button type="submit" class="btn btn-primary">Envoyer</button>
+                      </div>
+                  {{ form_end(form) }}
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+        {# Suppression du modal, le formulaire est maintenant sur une page dédiée #}
+    <!-- Inscription confirmation modal (apprenant home) -->
+    <div class="modal fade" id="confirmInscriptionModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title">Confirmer l'inscription</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="confirmInscriptionMessage"></div>
+            <form id="confirmInscriptionForm">
+              <input type="hidden" name="formation" id="confirm_formation">
+              <input type="hidden" name="apprenant" id="confirm_apprenant" value="{{ app.user.id }}">
+              <input type="hidden" name="dateInsc" id="confirm_dateInsc">
+              <input type="hidden" name="_token" value="{{ csrf_token('inscription_ajax') }}">
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="button" id="confirmInscriptionBtn" class="btn btn-primary">Confirmer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+  {{ parent() }}
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var paiementModalEl = document.getElementById('paiementModal');
+      if (paiementModalEl) {
+        paiementModalEl.addEventListener('show.bs.modal', function (event) {
+          var button = event.relatedTarget;
+          if (button) {
+            var inscId = button.getAttribute('data-insc-id');
+            var reste = button.getAttribute('data-reste');
+            document.getElementById('paiement_inscription_id').value = inscId;
+            document.getElementById('paiement_avance').value = reste;
+            document.getElementById('paiement_avance').setAttribute('max', reste);
+
+            // Déterminer la route et le name du champ selon le bouton
+            var form = document.getElementById('paiementForm');
+            var inputAvance = document.getElementById('paiement_avance');
+            if (button.classList.contains('btn-success')) {
+              // Nouveau paiement
+              form.action = '{{ path('apprenant_add_paiement') }}';
+              inputAvance.setAttribute('name', 'paiement[avance]');
+            } else if (button.classList.contains('btn-warning')) {
+              // Finaliser paiement
+              var paiementId = null;
+              {% if paiements is defined and paiements is not empty %}
+                {% for p in paiements %}
+                  if (inscId == '{{ p.inscription.id }}' && {{ p.reste|default(0) }} > 0 && '{{ p.statutPaiement }}' != 'Payé') {
+                    paiementId = '{{ p.id }}';
+                  }
+                {% endfor %}
+              {% endif %}
+              if (paiementId) {
+                form.action = '{{ path('apprenant_finalize_paiement', {'id': 'PAIEMENT_ID'}) }}'.replace('PAIEMENT_ID', paiementId);
+                inputAvance.setAttribute('name', 'reliquat');
+              }
+            }
+          }
+        });
+      }
+    });
+  </script>
+
+  <script>
+    // Ensure ticket modal opens even if data attributes fail
+    document.addEventListener('DOMContentLoaded', function () {
+      const openTicketBtn = document.getElementById('openTicketBtn');
+      const ticketModalEl = document.getElementById('ticketSupportModal');
+      const ticketBs = ticketModalEl ? new bootstrap.Modal(ticketModalEl) : null;
+      if (openTicketBtn && ticketBs) {
+        openTicketBtn.addEventListener('click', function () { ticketBs.show(); });
+      }
+
+      // Inscription confirm flow (same as formation list)
+      const confirmModalEl = document.getElementById('confirmInscriptionModal');
+      const bsModal = confirmModalEl ? new bootstrap.Modal(confirmModalEl) : null;
+      let activeButton = null;
+
+      document.querySelectorAll('.btn-inscrire').forEach(btn => {
+        btn.addEventListener('click', function () {
+          activeButton = btn;
+          const formationId = btn.getAttribute('data-formation-id');
+          const formationTitle = btn.getAttribute('data-formation-title');
+          const msgEl = document.getElementById('confirmInscriptionMessage');
+          if (msgEl) {
+            msgEl.innerHTML = `<p>Voulez-vous vous inscrire à la formation <strong>${formationTitle}</strong> ?</p>`;
+          }
+
+          // set form values
+          const fField = document.getElementById('confirm_formation');
+          const dateField = document.getElementById('confirm_dateInsc');
+          if (fField) fField.value = formationId;
+          if (dateField) {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            dateField.value = `${yyyy}-${mm}-${dd}`;
+          }
+
+          if (bsModal) bsModal.show();
+        });
+      });
+
+      const confirmBtn = document.getElementById('confirmInscriptionBtn');
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', function () {
+          const form = document.getElementById('confirmInscriptionForm');
+          const url = '{{ path('add_inscription_ajax') }}';
+          const data = new FormData(form);
+
+          fetch(url, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(r => r.json())
+            .then(json => {
+              if (json.status === 'success') {
+                const msgEl = document.getElementById('confirmInscriptionMessage');
+                if (msgEl) msgEl.innerHTML = `<div class="alert alert-success">${json.message}</div>`;
+                if (activeButton) {
+                  activeButton.classList.remove('btn-primary');
+                  activeButton.classList.add('btn-secondary');
+                  activeButton.innerHTML = '<i class="fas fa-clock"></i> En attente';
+                  activeButton.disabled = true;
+                }
+                setTimeout(() => { if (bsModal) bsModal.hide(); }, 1000);
+              } else {
+                const msgEl = document.getElementById('confirmInscriptionMessage');
+                if (msgEl) msgEl.innerHTML = `<div class="alert alert-danger">${json.message}</div>`;
+              }
+            }).catch(err => {
+              const msgEl = document.getElementById('confirmInscriptionMessage');
+              if (msgEl) msgEl.innerHTML = `<div class="alert alert-danger">Erreur réseau.</div>`;
+            });
+        });
+      }
+    });
+  </script>
+{% endblock %}

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+ 
+
+{% block title %}{% endblock %}
+
+  <!-- Google Font: Source Sans Pro -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="{{ asset('assets/plugins/fontawesome-free/css/all.min.css') }}">
+  <!-- Ionicons -->
+  <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
+  <!-- Tempusdominus Bootstrap 4 -->
+  <link rel="stylesheet" href="plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css">
+  <!-- iCheck -->
+  <link rel="stylesheet" href="plugins/icheck-bootstrap/icheck-bootstrap.min.css">
+  <!-- JQVMap -->
+  <link rel="stylesheet" href="plugins/jqvmap/jqvmap.min.css">
+  <!-- Theme style -->
+  <link rel="stylesheet" href="{{ asset('assets/css/adminlte.min.css') }}">
+  <!-- overlayScrollbars -->
+  <link rel="stylesheet" href="{{ asset('assets/plugins/overlayScrollbars/css/OverlayScrollbars.min.css') }}">
+  <!-- Daterange picker -->
+  <link rel="stylesheet" href="plugins/daterangepicker/daterangepicker.css">
+  <!-- summernote -->
+  <link rel="stylesheet" href="plugins/summernote/summernote-bs4.min.css">
+</head>
+
+<body class="hold-transition sidebar-mini layout-fixed">
+
+    <!-- Navbar -->
+    <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+      <!-- Left navbar links -->
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <a href="#" class="nav-link">Home</a>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <a href="#" class="nav-link">Contact</a>
+        </li>
+      </ul>
+
+      <!-- Right navbar links -->
+      <ul class="navbar-nav ml-auto">
+        <!-- Navbar Search -->
+        <li class="nav-item">
+          <a class="nav-link" data-widget="navbar-search" href="#" role="button">
+            <i class="fas fa-search"></i>
+          </a>
+          <div class="navbar-search-block">
+            <form class="form-inline">
+              <div class="input-group input-group-sm">
+                <input class="form-control form-control-navbar" type="search" placeholder="Search" aria-label="Search">
+                <div class="input-group-append">
+                  <button class="btn btn-navbar" type="submit">
+                    <i class="fas fa-search"></i>
+                  </button>
+                  <button class="btn btn-navbar" type="button" data-widget="navbar-search">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </li>
+        <!-- Notifications Dropdown Menu (exemple) -->
+        <li class="nav-item dropdown">
+          <a class="nav-link" data-toggle="dropdown" href="#">
+            <i class="far fa-bell"></i>
+            <span class="badge badge-warning navbar-badge">15</span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+            <span class="dropdown-item dropdown-header">15 Notifications</span>
+            <div class="dropdown-divider"></div>
+            <a href="#" class="dropdown-item">
+              <i class="fas fa-envelope mr-2"></i> 4 new messages
+              <span class="float-right text-muted text-sm">3 mins</span>
+            </a>
+            <div class="dropdown-divider"></div>
+            <a href="#" class="dropdown-item dropdown-footer">See All Notifications</a>
+          </div>
+        </li>
+      </ul>
+    </nav>
+    <!-- /.navbar -->
+
+    <!-- Main Sidebar Container -->
+    <aside class="main-sidebar sidebar-dark-primary elevation-4">
+      <!-- Brand Logo -->
+      <a href="#" class="brand-link">
+        <img src="" alt="" class="brand-image img-circle elevation-3" style="opacity: .8">
+        <span class="brand-text font-weight-light">Gestion de Formation</span>
+      </a>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <!-- Sidebar user panel (optional) -->
+        <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+          <div class="image">
+            <img src="{{ asset('assets/img/userB.jpg') }}" class="img-circle elevation-2" alt="User Image">
+            {% if app.user %}
+                <span class="ms-1 font-weight-bold text-white">
+                    {{ app.user.firstName }} {{ app.user.lastName }}
+                </span>
+            {% else %}
+                <span class="ms-1 font-weight-bold text-white">
+                    Invité
+                </span>
+            {% endif %}
+          </div>
+          <div class="info">
+            {# <a href="#" class="d-block">DJADA M Ibrahim</a> #}
+          </div>
+        </div>
+
+        <!-- SidebarSearch Form -->
+        <div class="form-inline">
+          <div class="input-group" data-widget="sidebar-search">
+            <input class="form-control form-control-sidebar" type="search" placeholder="Search" aria-label="Search">
+            <div class="input-group-append">
+              <button class="btn btn-sidebar">
+                <i class="fas fa-search fa-fw"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Menu -->
+        <nav class="mt-2">
+          <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+            <!-- Tableau de bord -->
+            {% if app.user %}
+            <li class="nav-item">
+              <a href="{{ path('app_home') }}" class="nav-link">
+                <i class="nav-icon fas fa-tachometer-alt"></i>
+                <p>Tableau de bord</p>
+              </a>
+            </li>
+            {% endif %}
+            <!-- Gestion utilisateur (admin uniquement) -->
+            {% if is_granted('ROLE_SUPER') or is_granted('ROLE_ADMIN') %}
+            <li class="nav-item has-treeview">
+              <a href="#" class="nav-link">
+                <i class="nav-icon fas fa-users"></i>
+                <p>
+                  Gestion utilisateurs
+                  <i class="right fas fa-angle-left"></i>
+                </p>
+              </a>
+              <ul class="nav nav-treeview">
+                <li class="nav-item">
+                  <a href="{{ path('list_user')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Utilisateurs</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ path('list_formateur')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Formateurs</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ path('list_apprenant')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Apprenants</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ path('list_responsableFin')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Agents financiers</p>
+                  </a>
+                </li>
+                
+              </ul>
+            </li>
+            {% endif %}
+
+            {% if is_granted('ROLE_APPRENANT') %}
+              <li class="nav-item">
+                  <a href="{{ path('list_formation')}}" class="nav-link">
+                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
+                    <p>Formations</p>
+                  </a>
+                </li>
+              {% endif %}
+
+            <!-- Gestion formation -->
+            {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN') %}
+            <li class="nav-item has-treeview">
+              <a href="#" class="nav-link">
+                <i class="nav-icon fas fa-chalkboard-teacher"></i>
+                <p>
+                  Gestion formations
+                  <i class="right fas fa-angle-left"></i>
+                </p>
+              </a>
+              <ul class="nav nav-treeview">
+
+              {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
+              <li class="nav-item">
+                  <a href="{{ path('list_formation')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Formations</p>
+                  </a>
+                </li>
+              {% endif %}
+
+              {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN')  %}
+              <li class="nav-item">
+                  <a href="{{ path('list_inscription')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Inscriptions</p>
+                  </a>
+                </li>
+              {% endif %}
+
+                {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
+                <li class="nav-item">
+                  <a href="{{ path('list_evaluation')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Évaluations</p>
+                  </a>
+                </li>
+                
+                {% endif %}
+              </ul>
+            </li>
+            {% endif %}
+            
+              {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN') %}
+            <li class="nav-item has-treeview">
+              <a href="#" class="nav-link">
+                <i class="nav-icon fas fa-layer-group"></i>
+                <p>
+                  Historique contenu
+                  <i class="right fas fa-angle-left"></i>
+                </p>
+              </a>
+              <ul class="nav nav-treeview">
+              <li class="nav-item">
+                  <a href="{{ path('list_supportcours')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Contenu des cours</p>
+                  </a>
+              </li>
+             <li class="nav-item">
+                  <a href="{{ path('contenu_apprenants')}}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Contenu apprenants</p>
+                  </a>
+                </li>
+                </ul>
+              {% endif %}
+               {% if is_granted('ROLE_ADMIN')  %}
+               <li class="nav-item">
+                  <a href="{{ path('admin_reclamations') }}" class="nav-link">
+                    <i class="far fa-comment-dots nav-icon"></i>
+                    <p>Réclamations</p>
+                  </a>
+                </li>
+              {% endif %}
+            {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_RESPONSABLEFIN') %}
+              <li class="nav-item">
+              <a href="{{ path('list_paiement')}}" class="nav-link">
+                <i class="nav-icon fas fa-credit-card"></i>
+                <p>Paiements</p>
+              </a>
+            </li>
+            {% endif %}
+            {% if app.user %}
+            <li class="nav-item">
+              <a href="{{ path('user_profile') }}" class="nav-link">
+                <i class="nav-icon fas fa-user"></i>
+                <p>Profil</p>
+              </a>
+            </li>
+            {% endif %}
+            <!-- Statistique -->
+            {# {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN') %}
+            <li class="nav-item has-treeview">
+              <a href="#" class="nav-link">
+                <i class="nav-icon fas fa-chart-bar"></i>
+                <p>
+                  Statistiques
+                  <i class="right fas fa-angle-left"></i>
+                </p>
+              </a>
+              <ul class="nav nav-treeview">
+                <li class="nav-item">
+                  <a href="{{ path('report_rapports') }}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Rapports</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ path('report_analyses') }}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Analyses</p>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            {% endif %} #}
+            <!-- Paramètre -->
+            {% if is_granted('ROLE_SUPER') or is_granted('ROLE_ADMIN') %}
+            <li class="nav-item has-treeview">
+              <a href="#" class="nav-link">
+                <i class="nav-icon fas fa-cogs"></i>
+                <p>
+                  Paramètre
+                  <i class="right fas fa-angle-left"></i>
+                </p>
+              </a>
+              <ul class="nav nav-treeview">
+                <li class="nav-item">
+                  <a href="{{ path('user_permissions') }}" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Gestion des droits</p>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            {% endif %}
+            <!-- Déconnexion -->
+            <li class="nav-item">
+              <a href="{{ path('app_logout') }}" class="nav-link">
+                <i class="nav-icon fas fa-sign-out-alt"></i>
+                <p>Déconnexion</p>
+              </a>
+            </li>
+          </ul>
+        </nav> 
+        <!-- /.sidebar-menu -->
+      </div>
+      <!-- /.sidebar -->
+    </aside>
+ 
+
+<div class="content-wrapper">
+  <section class="content">
+    {% block content %}{% endblock %}
+  </section>
+</div>
+
+<!-- jQuery -->
+<script src="plugins/jquery-ui/jquery-ui.min.js"></script>
+<!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
+<script>
+  $.widget.bridge('uibutton', $.ui.button)
+</script>
+
+  <!-- jQuery -->
+  <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
+  <!-- Bootstrap 4 -->
+  
+  <script src="{{ asset('assets/js/adminlte.min.js') }}"></script>
+
+
+<!-- Bootstrap 4 -->
+<script src="{{ asset('assets/plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<!-- ChartJS -->
+<script src="{{ asset('assets/plugins/chart.js/Chart.min.js') }}"></script>
+<!-- Sparkline -->
+<script src="{{ asset('assets/plugins/sparklines/sparkline.js') }}"></script>
+<!-- JQVMap -->
+<script src="{{ asset('assets/plugins/jqvmap/jquery.vmap.min.js') }}"></script>
+<script src="{{ asset('assets/plugins/jqvmap/maps/jquery.vmap.usa.js') }}"></script>
+<!-- jQuery Knob Chart -->
+<script src="{{ asset('assets/plugins/jquery-knob/jquery.knob.min.js') }}"></script>
+<!-- daterangepicker -->
+<script src="{{ asset('assets/plugins/moment/moment.min.js') }}"></script>
+<script src="{{ asset('assets/plugins/daterangepicker/daterangepicker.js') }}"></script>
+<!-- Tempusdominus Bootstrap 4 -->
+<script src="{{ asset('assets/plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js') }}"></script>
+<!-- Summernote -->
+<script src="{{ asset('assets/plugins/summernote/summernote-bs4.min.js') }}"></script>
+<!-- overlayScrollbars -->
+<script src="{{ asset('assets/plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js') }}"></script>
+<!-- AdminLTE App -->
+<script src="{{ asset('assets/js/adminlte.js') }}"></script>
+<!-- AdminLTE for demo purposes (removed to prevent alert) -->
+<!-- AdminLTE dashboard demo (This is only for demo purposes) -->
+<script src="{{ asset('assets/js/pages/dashboard.js') }}"></script>
+
+    {% block javascripts %}{% endblock %}
+
+<!-- Global small script: confirm disable actions and submit the nearby delete form -->
+<script>
+  (function() {
+    // Delegate clicks on .btn-disable buttons
+    document.addEventListener('click', function(e) {
+      var el = e.target;
+      // support clicking on icon inside button
+      if (el.tagName === 'I' && el.closest) el = el.closest('button.btn-disable');
+      if (!el) return;
+      if (!el.classList || !el.classList.contains('btn-disable')) return;
+
+      e.preventDefault();
+      var confirmed = confirm('Confirmez-vous cette action ?');
+      if (!confirmed) return;
+
+      // Try to find a nearby form to submit (delete/disable form expected next to the button)
+      // Search up to the parent td or row for a form element
+      var container = el.closest('td, tr, .card-body, .container-fluid');
+      if (!container) container = document.body;
+      var form = container.querySelector('form');
+      if (!form) {
+        // As a fallback, look for the next sibling form
+        var sibling = el.nextElementSibling;
+        while (sibling) {
+          if (sibling.tagName === 'FORM') { form = sibling; break; }
+          sibling = sibling.nextElementSibling;
+        }
+      }
+
+      if (form) {
+        // If the form has an onsubmit confirm, skip and submit directly
+        try {
+          form.submit();
+        } catch (err) {
+          console.error('Erreur lors de la soumission du formulaire :', err);
+        }
+      } else {
+        // No form found: if button has data-url, navigate there; otherwise log
+        var url = el.getAttribute('data-url');
+        if (url) {
+          window.location.href = url;
+        } else {
+          console.warn('Aucun formulaire de suppression trouvé pour .btn-disable et pas de data-url fourni.');
+        }
+      }
+    });
+  })();
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,316 @@
+{% extends 'Layout.html.twig' %}
+
+{% block title %}
+  <title>Utilisateurs</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Liste des utilisateurs</h3>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addUserModal">
+            <i class="fas fa-user-plus"></i> Ajouter un utilisateur
+          </button> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+          <button class="btn btn-secondary" data-toggle="modal" data-target="#trashModal" >
+                    <i class="fa fa-trash"></i> Corbeille
+                </button>
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        {% for message in app.flashes('success') %}
+          <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('error') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('danger') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        <table id="userTable" class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Prénom</th>
+              <th>Téléphone</th>
+              <th>Profile</th>
+              <th>Email</th>
+              <th>Adresse</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+              <tr>
+                <td>{{ user.firstName |capitaize_first }}</td>
+                <td>{{ user.lastName |capitaize_first }}</td>
+                <td>{{ user.telephone }}</td>
+                <td>
+                  {% if 'ROLE_ADMIN' in user.roles %}
+                    Administrateur
+                  {% elseif 'ROLE_FORMATEUR' in user.roles %}
+                    Formateur
+                  {% elseif 'ROLE_APPRENANT' in user.roles %}
+                    Apprenant
+                  {% elseif 'ROLE_RESPONSABLEFIN' in user.roles %}
+                    Responsable Financier
+                  {% else %}
+                    Inconnu
+                  {% endif %}
+                </td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.adresse }}</td>
+                <td class="text-center">
+                 
+                  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editUserModal{{ user.id }}">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <form method="post" action="{{ path('desact_user', {id: user.id}) }}" style="display:inline-block;" onclick="return confirm('Voudriez vous desactiver cet utilisateur ?')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ user.id) }}">
+                                <button type="submit" class="btn btn-warning btn-sm"><i class="fas fa-user-slash"></i></button>
+                    </form>
+                  
+                </td>
+              </tr>
+
+              <div class="modal fade" id="editUserModal{{ user.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                  <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                      <h5 class="modal-title">Modifier {{ user.firstName }} {{ user.lastName }}</h5>
+                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    {{ form_start(editForms[user.id], {'action': path('edit_user', {'id': user.id}), 'method':'POST'}) }}
+                    <div class="modal-body">
+                      <div class="row">
+                        <div class="col-md-6">{{ form_row(editForms[user.id].firstName) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[user.id].lastName) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[user.id].email) }}</div>
+                        <div class="col-md-6">
+                          {{ form_label(editForms[user.id].telephone) }}
+                          {{ form_widget(editForms[user.id].telephone) }}
+                          {{ form_errors(editForms[user.id].telephone) }}
+                        </div>
+
+                        <div class="col-md-6">{{ form_row(editForms[user.id].adresse) }}</div>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                      <button type="submit" class="btn btn-primary">Modifier</button>
+                    </div>
+                    {{ form_end(editForms[user.id]) }}
+                  </div>
+                </div>
+              </div>
+
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center text-muted">Aucun utilisateur trouvé.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Ajouter un utilisateur</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      {{ form_start(form, {'action': path('add_user'), 'method':'POST'}) }}
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6">{{ form_row(form.firstName) }}</div>
+          <div class="col-md-6">{{ form_row(form.lastName) }}</div>
+          <div class="col-md-6">{{ form_row(form.email) }}</div>
+          <div class="col-md-6">
+            {{ form_label(form.telephone) }}{{ form_widget(form.telephone) }}{{ form_errors(form.telephone) }}
+          </div> 
+          <div class="col-md-6" >  {{ form_row(form.adresse) }}</div>
+          <div class="col-md-6" style="padding-top: 40px;">{{ form_row(form.roleChoice) }}</div>
+          <div class="col-md-6" id="domainFieldAdd">{{ form_row(form.specialite) }}</div>
+          <div class="col-md-12">{{ form_row(form.password) }}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+      {{ form_end(form) }}
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal fade" id="trashModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Utilisateurs désactivés</h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                {% if disabledUsers is not empty %}
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                           <tr>
+                                <th>Prénom</th>
+                                <th>Nom</th>
+                                <th>Email</th>
+                                <th>Actions</th>
+                            </tr> 
+                        </thead>
+                        <tbody>
+                            {% for user in disabledUsers %}
+                                <tr>
+                                    <td>{{ user.firstName }}</td>
+                                    <td>{{ user.lastName }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        <form method="post" action="{{ path('activate_user', {id: user.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('activate' ~ user.id) }}">
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                <i class="fa fa-check"></i> Activer
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p>Aucun utilisateur désactivé.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+{% endblock %}
+
+
+{% block javascripts %}
+  {{ parent() }}
+
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap4.min.css">
+
+  <!-- DataTables JS -->
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+
+  <!-- DataTables Buttons -->
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap4.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.colVis.min.js"></script>
+
+  <script>
+    $(document).ready(function () {
+      var table = $('#userTable').DataTable({
+        responsive: true,
+        lengthChange: true,
+        autoWidth: false,
+        dom: 'Bfrtip',
+        buttons: [
+          { extend: 'copy', text: 'Copier' },
+          { extend: 'csv', text: 'CSV' },
+          { extend: 'excel', text: 'Excel' },
+          { extend: 'pdf', text: 'PDF' },
+          { extend: 'print', text: 'Imprimer' },
+          { extend: 'colvis', text: 'Colonnes' }
+        ],
+        language: {
+          url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json"
+        }
+      });
+
+      table.buttons().container().appendTo('#datatable-buttons');
+    });
+  </script>
+   <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      // Sélectionne tous les champs téléphone dans les formulaires
+      const phoneInputs = document.querySelectorAll('input[name$="[telephone]"]');
+
+      phoneInputs.forEach(input => {
+        input.addEventListener('input', function(e) {
+          // Supprime tout ce qui n'est pas un chiffre
+          this.value = this.value.replace(/[^0-9]/g, '');
+
+          // Limite à 8 chiffres maximum
+          if (this.value.length > 8) {
+            this.value = this.value.slice(0, 8);
+          }
+
+          // Vérifie si le premier chiffre est correct
+          if (this.value.length > 0 && !['7', '8', '9'].includes(this.value[0])) {
+            this.setCustomValidity("Le numéro doit commencer par 7, 8 ou 9.");
+          } else if (this.value.length > 0 && this.value.length < 8) {
+            this.setCustomValidity("Le numéro doit contenir exactement 8 chiffres.");
+          } else {
+            this.setCustomValidity(""); // efface l'erreur
+          }
+        });
+      });
+    });
+  </script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  function toggleSpecialite(form) {
+    if (!form) return;
+
+    const roleSelect = form.querySelector('select[name$="[roleChoice]"]');
+    const specialiteField = form.querySelector('input[name$="[specialite]"]');
+    const wrapper = specialiteField ? specialiteField.closest('.col-md-6') : null;
+
+    function update() {
+      if (!roleSelect || !wrapper) return;
+
+      if (roleSelect.value === 'formateur') {
+        wrapper.style.display = '';
+        specialiteField.required = true;
+      } else {
+        wrapper.style.display = 'none';
+        specialiteField.required = false;
+      }
+    }
+
+    roleSelect.addEventListener('change', update);
+    update();
+  }
+
+  // Formulaire d’ajout
+  const addModal = document.getElementById('addUserModal');
+  if (addModal) toggleSpecialite(addModal.querySelector('form'));
+
+  // Formulaires d’édition
+  document.querySelectorAll('div[id^="editUserModal"]').forEach(modal => {
+    toggleSpecialite(modal.querySelector('form'));
+  });
+});
+</script>
+
+{% endblock %}
+

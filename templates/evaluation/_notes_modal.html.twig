@@ -1,0 +1,39 @@
+<div class="modal fade" id="viewNotesModal{{ evaluation.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">Notes pour {{ evaluation.type }} ({{ evaluation.date|date('d/m/Y') }})</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {% if notes|length > 0 %}
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Apprenant</th>
+                                <th>Valeur</th>
+                                <th>Appréciation</th>
+                                <th>Commentaire</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for note in notes %}
+                                <tr>
+                                    <td>{{ note.apprenant.firstName ~ ' ' ~ note.apprenant.lastName }}</td>
+                                    <td>{{ note.valeur }}</td>
+                                    <td>{{ note.appreciation }}</td>
+                                    <td>{{ note.commentaire ?: '-' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted text-center">Aucune note pour cette évaluation.</p>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>

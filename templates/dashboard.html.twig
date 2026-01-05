@@ -1,0 +1,360 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}
+  <title>Tableau de Bord - Gestion de Formation</title>
+{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-main navbar-expand-lg px-0 mx-4 shadow-none border-radius-xl" id="navbarBlur" data-scroll="true">
+  <div class="container-fluid py-1 px-3">
+    <nav aria-label="breadcrumb">
+      <h6 class="font-weight-bolder mb-0">
+        <img src="{{ asset('assets/img/logos.jpg') }}" alt="Logo" class="img-fluid" style="max-width: 35px;">
+        &nbsp;&nbsp;IDMTechWork - Tableau de bord
+      </h6>
+    </nav>
+  </div>
+</nav>
+
+<div class="row mt-3">
+
+  {% if is_granted('ROLE_ADMIN') %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-secondary">
+      <div class="inner">
+        <h3>{{ totalFormateurs|default(0) }}</h3>
+        <p>Formateurs</p>
+      </div>
+      <div class="icon"><i class="fas fa-user-tie"></i></div>
+      <a href="{{ path('dash_formateur') }}" class="small-box-footer">Voir les formateurs <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  {% endif %}
+
+
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-success">
+      <div class="inner">
+        <h3>{{ totalApprenants }}</h3>
+        <p>Apprenants</p>
+      </div>
+      <div class="icon">
+        <i class="fas fa-user-graduate"></i>
+      </div>
+      <a href="{{ path('dash_apprenant') }}" class="small-box-footer">
+        Voir les apprenants <i class="fas fa-arrow-circle-right"></i>
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_RESPONSABLEFIN') or is_granted('ROLE_FORMATEUR') %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-warning">
+      <div class="inner">
+        <h3>{{ totalInscriptions }}</h3>
+        <p>Inscriptions</p>
+      </div>
+      <div class="icon">
+        <i class="fas fa-file-signature"></i>
+      </div>
+      <a href="{{ path('dash_inscription') }}" class="small-box-footer">
+        Voir les inscriptions <i class="fas fa-arrow-circle-right"></i>
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_RESPONSABLEFIN') or is_granted('ROLE_FORMATEUR') %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-danger">
+      <div class="inner">
+        <h3>{{ inscriptionsEnAttente }}</h3>
+        <p>Inscriptions en attente</p>
+      </div>
+      <div class="icon">
+        <i class="fas fa-hourglass-half"></i>
+      </div>
+      <a href="#" class="small-box-footer">
+        Traiter les demandes <i class="fas fa-arrow-circle-right"></i>
+      </a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+<div class="row mt-2">
+  {% if app.user %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-info">
+      <div class="inner">
+        <h3>{{ totalFormations }}</h3>
+        <p>Formations</p>
+      </div>
+      <div class="icon">
+        <i class="fas fa-chalkboard-teacher"></i>
+      </div>
+      <a href="{{ path('dash_formation') }}" class="small-box-footer">
+        Voir les formations <i class="fas fa-arrow-circle-right"></i>
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  
+
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-primary">
+      <div class="inner">
+        <h3>{{ totalModules|default(0) }}</h3>
+        <p>Modules</p>
+      </div>
+      <div class="icon"><i class="fas fa-th-list"></i></div>
+      <a href="#" class="small-box-footer">Voir les modules <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  {% endif %}
+  
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_APPRENANT') %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-dark">
+      <div class="inner">
+        <h3>{{ totalNotes|default(0) }}</h3>
+        <p>Notes</p>
+      </div>
+      <div class="icon"><i class="fas fa-pen-nib"></i></div>
+      <a href="{{ path('list_note') }}" class="small-box-footer">Voir les notes <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_RESPONSABLEFIN') or is_granted('ROLE_APPRENANT') %}
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-indigo">
+      <div class="inner">
+        <h3>{{ totalPaiements|default(0) }}</h3>
+        <p>Paiements</p>
+      </div>
+      <div class="icon"><i class="fas fa-credit-card"></i></div>
+      <a href="{{ path('dash_paiement') }}" class="small-box-footer">Voir les paiements <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row">
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_RESPONSABLEFIN') or is_granted('ROLE_APPRENANT') %}
+  <div class="col-lg-6 col-12">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Récents paiements</h3>
+      </div>
+      <div class="card-body p-0">
+        {% if recentPaiements is defined and recentPaiements|length > 0 %}
+          <table class="table mb-0">
+            <thead><tr><th>Date</th><th>Apprenant</th><th>Montant</th><th>Statut</th></tr></thead>
+            <tbody>
+            {% for p in recentPaiements %}
+              <tr>
+                <td>{{ p.date ? p.date|date('d/m/Y') : '-' }}</td>
+                <td>{{ p.inscription and p.inscription.apprenant ? p.inscription.apprenant.firstName ~ ' ' ~ p.inscription.apprenant.lastName : '-' }}</td>
+                <td>{{ p.avance is not null ? p.avance : '-' }}</td>
+                <td>{{ p.statutPaiement ?: '-' }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="p-3 mb-0">Aucun paiement récent.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% endif %}
+
+  {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_APPRENANT') %}
+  <div class="col-lg-6 col-12">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Récents évaluations</h3>
+      </div>
+      <div class="card-body p-0">
+        {% if recentEvaluations is defined and recentEvaluations|length > 0 %}
+          <table class="table mb-0">
+            <thead><tr><th>Date</th><th>Type</th><th>Formation</th><th>Inscription</th></tr></thead>
+            <tbody>
+            {% for e in recentEvaluations %}
+              <tr>
+                <td>{{ e.date ? e.date|date('d/m/Y') : '-' }}</td>
+                <td>{{ e.type ?: '-' }}</td>
+                <td>{{ e.formation ? e.formation.titre : (e.inscription and e.inscription.formation ? e.inscription.formation.titre : '-') }}</td>
+                <td>{{ e.inscription ? e.inscription.numeroInsc : '-' }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="p-3 mb-0">Aucune évaluation récente.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+
+<div class="row">
+  {% if apprenantView is defined and apprenantView %}
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Mon espace apprenant</h3>
+      </div>
+      <div class="card-body" id="apprenant-space">
+        <p>Chargement des données...</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  <!-- Prochaines formations -->
+  <div class="col-lg-6 col-12">
+    <div class="card">
+      <div class="card-header bg-gradient-success text-white">
+        <h3 class="card-title">
+          <i class="far fa-calendar-alt"></i>
+          Prochaines formations
+        </h3>
+      </div>
+      <div class="card-body p-0">
+        {% if prochainesFormations is not empty %}
+          <div class="table-responsive">
+            <table class="table mb-0">
+              <thead>
+                <tr>
+                  <th>Titre</th>
+                  <th>Formateur</th>
+                  <th>Début</th>
+                  <th>Fin</th>
+                </tr>
+              </thead>
+              <tbody>
+              {% for formation in prochainesFormations %}
+                <tr>
+                  <td>{{ formation.titre }}</td>
+                  <td>
+                    {% if formation.userForm %}
+                      {{ formation.userForm.firstName }} {{ formation.userForm.lastName }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>{{ formation.dateDebut|date('d/m/Y') }}</td>
+                  <td>{{ formation.dateFin|date('d/m/Y') }}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="p-3 mb-0">Aucune formation planifiée.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Tu peux garder ou supprimer la partie Direct Chat / Calendar si tu veux alléger #}
+
+{% endblock %}
+
+{% block javascripts %}
+  {{ parent() }}
+  {% if apprenantView is defined and apprenantView %}
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      fetch('{{ path('apprenant_data') }}')
+        .then(r => r.json())
+        .then(data => {
+          const container = document.getElementById('apprenant-space');
+          if (!container) return;
+          if (data.error) {
+            container.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
+            return;
+          }
+
+          let html = '';
+
+          // Inscriptions
+          html += '<h5>Mes inscriptions</h5>';
+          if (data.inscriptions && data.inscriptions.length) {
+            html += '<ul>';
+            data.inscriptions.forEach(i => {
+              html += '<li>' + (i.numero || '') + ' — ' + (i.formation ? i.formation.titre : '-') + ' (' + (i.statut || '') + ')</li>';
+            });
+            html += '</ul>';
+          } else {
+            html += '<p>Aucune inscription pour le moment.</p>';
+          }
+
+          // Available formations
+          html += '<h5>Formations disponibles</h5>';
+          if (data.availableFormations && data.availableFormations.length) {
+            html += '<div class="list-group">';
+            data.availableFormations.forEach(f => {
+              html += '<a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="' + ('{{ path('list_inscription') }}' + '?apprenant_id=' + encodeURIComponent(f.id)) + '">';
+              html += '<div><strong>' + f.titre + '</strong><br><small>' + (f.dateDebut || '') + ' → ' + (f.dateFin || '') + '</small></div>';
+              html += '<span class="badge bg-primary">S\'inscrire</span>';
+              html += '</a>';
+            });
+            html += '</div>';
+          } else {
+            html += '<p>Aucune formation disponible sans conflit.</p>';
+          }
+
+          // Modules
+          html += '<h5 class="mt-3">Modules de mes formations</h5>';
+          if (data.modules && data.modules.length) {
+            html += '<ul>';
+            data.modules.forEach(m => {
+              html += '<li>' + m.titre + ' <small class="text-muted">(Formation #' + m.formation_id + ')</small></li>';
+            });
+            html += '</ul>';
+          } else {
+            html += '<p>Aucun module trouvé.</p>';
+          }
+
+          // Evaluations & Notes
+          html += '<h5 class="mt-3">Évaluations récentes</h5>';
+          if (data.evaluations && data.evaluations.length) {
+            html += '<ul>';
+            data.evaluations.forEach(ev => {
+              html += '<li>' + (ev.type || '') + ' — ' + (ev.date || '') + ' ' + (ev.formation ? '(' + ev.formation.titre + ')' : '') + '</li>';
+            });
+            html += '</ul>';
+          } else {
+            html += '<p>Aucune évaluation trouvée.</p>';
+          }
+
+          html += '<h5 class="mt-3">Mes notes</h5>';
+          if (data.notes && data.notes.length) {
+            html += '<ul>';
+            data.notes.forEach(n => {
+              html += '<li>Note #' + n.id + ': ' + (n.note ?? '-') + '</li>';
+            });
+            html += '</ul>';
+          } else {
+            html += '<p>Aucune note disponible.</p>';
+          }
+
+          container.innerHTML = html;
+        }).catch(err => {
+          const container = document.getElementById('apprenant-space');
+          if (container) container.innerHTML = '<div class="alert alert-danger">Erreur lors du chargement.</div>';
+          console.error(err);
+        });
+    });
+  </script>
+  {% endif %}
+{% endblock %}

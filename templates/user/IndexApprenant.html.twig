@@ -1,0 +1,220 @@
+{% extends 'Layout.html.twig' %}
+
+{% block title %}
+  <title>Apprenants</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Liste des apprenants</h3>
+        <div class="d-flex align-items-center gap-2">
+         <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addapprenantModal">
+            <i class="fas fa-user-plus"></i> Ajouter un Apprenant
+          </button>
+          
+        </div>
+      </div>
+
+      <div class="card-body">
+        {% for message in app.flashes('success') %}
+          <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('error') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('danger') %}
+          <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        <table id="apprenantTable" class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <th>Matricule</th>
+              <th>Nom</th>
+              <th>Prénom</th>
+              <th>Téléphone</th>
+              <th>Email</th>
+              <th>Adresse</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for apprenant in apprenants %}
+              <tr>
+                <td>{{ apprenant.firstName |capitaize_first }}</td>
+                <td>{{ apprenant.firstName |capitaize_first }}</td>
+                <td>{{ apprenant.lastName |capitaize_first }}</td>
+                <td>{{ apprenant.telephone }}</td>
+                
+                <td>{{ apprenant.email }}</td>
+                <td>{{ apprenant.adresse }}</td>
+                <td class="text-center">
+                  <a class="btn btn-info btn-sm" title="Voir inscriptions/paiements/notes" href="{{ path('apprenant_details', {'id': apprenant.id}) }}">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editapprenantModal{{ apprenant.id }}">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn btn-warning btn-sm btn-disable" title="Désactiver">
+                    <i class="fas fa-user-slash"></i>
+                  </button>
+                  <form action="{{ path('delete_apprenant', {'id': apprenant.id}) }}" method="post" style="display:inline-block;">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ apprenant.id) }}">
+                  </form>
+                 
+                </td>
+              </tr>
+
+              <div class="modal fade" id="editapprenantModal{{ apprenant.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                  <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                      <h5 class="modal-title">Modifier {{ apprenant.firstName }} {{ apprenant.lastName }}</h5>
+                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    {{ form_start(editForms[apprenant.id], {'action': path('edit_apprenant', {'id': apprenant.id}), 'method':'POST'}) }}
+                    <div class="modal-body">
+                      <div class="row">
+                        <div class="col-md-6">{{ form_row(editForms[apprenant.id].firstName) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[apprenant.id].lastName) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[apprenant.id].email) }}</div>
+                        <div class="col-md-6">
+                          {{ form_label(editForms[apprenant.id].telephone) }}
+                          {{ form_widget(editForms[apprenant.id].telephone) }}
+                          {{ form_errors(editForms[apprenant.id].telephone) }}
+                        </div>
+
+                        <div class="col-md-12">{{ form_row(editForms[apprenant.id].adresse) }}</div>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                      <button type="submit" class="btn btn-primary">Modifier</button>
+                    </div>
+                    {{ form_end(editForms[apprenant.id]) }}
+                  </div>
+                </div>
+              </div>
+
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center text-muted">Aucun Apprenant trouvé.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal fade" id="addapprenantModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Ajouter un Apprenant</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      {{ form_start(form, {'action': path('add_apprenant'), 'method':'POST'}) }}
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6">{{ form_row(form.firstName) }}</div>
+          <div class="col-md-6">{{ form_row(form.lastName) }}</div>
+          <div class="col-md-6">{{ form_row(form.email) }}</div>
+          <div class="col-md-6">
+            {{ form_label(form.telephone) }}{{ form_widget(form.telephone) }}{{ form_errors(form.telephone) }}
+          </div>
+          <div class="col-md-12">{{ form_row(form.adresse) }}</div>
+                  </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+      {{ form_end(form) }}
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+{% endblock %}
+
+
+{% block javascripts %}
+  {{ parent() }}
+
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap4.min.css">
+
+  <!-- DataTables JS -->
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+
+  <!-- DataTables Buttons -->
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap4.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.colVis.min.js"></script>
+
+  <script>
+    $(document).ready(function () {
+      var table = $('#apprenantTable').DataTable({
+        responsive: true,
+        lengthChange: true,
+        autoWidth: false,
+        dom: 'Bfrtip',
+        buttons: [
+          { extend: 'copy', text: 'Copier' },
+          { extend: 'csv', text: 'CSV' },
+          { extend: 'excel', text: 'Excel' },
+          { extend: 'pdf', text: 'PDF' },
+          { extend: 'print', text: 'Imprimer' },
+          { extend: 'colvis', text: 'Colonnes' }
+        ],
+        language: {
+          url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json"
+        }
+      });
+
+      table.buttons().container().appendTo('#datatable-buttons');
+    });
+  </script>
+   <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      // Sélectionne tous les champs téléphone dans les formulaires
+      const phoneInputs = document.querySelectorAll('input[name$="[telephone]"]');
+
+      phoneInputs.forEach(input => {
+        input.addEventListener('input', function(e) {
+          // Supprime tout ce qui n'est pas un chiffre
+          this.value = this.value.replace(/[^0-9]/g, '');
+
+          // Limite à 8 chiffres maximum
+          if (this.value.length > 8) {
+            this.value = this.value.slice(0, 8);
+          }
+
+          // Vérifie si le premier chiffre est correct
+          if (this.value.length > 0 && !['7', '8', '9'].includes(this.value[0])) {
+            this.setCustomValidity("Le numéro doit commencer par 7, 8 ou 9.");
+          } else if (this.value.length > 0 && this.value.length < 8) {
+            this.setCustomValidity("Le numéro doit contenir exactement 8 chiffres.");
+          } else {
+            this.setCustomValidity(""); // efface l'erreur
+          }
+        });
+      });
+    });
+  </script>
+{% endblock %}
+
