@@ -28,10 +28,21 @@ class HomeController extends AbstractController
     ): Response {
         $today = new DateTimeImmutable('today');
 
-        // If the user is an apprenant, redirect to the apprenant-specific dashboard
+        // Redirection selon le rôle
         if ($this->isGranted('ROLE_APPRENANT')) {
             return $this->redirectToRoute('apprenant_home');
         }
+        if ($this->isGranted('ROLE_FORMATEUR')) {
+            return $this->redirectToRoute('formateur_dashboard');
+        }
+        if ($this->isGranted('ROLE_RESPONSABLEFIN')) {
+            return $this->redirectToRoute('dashboard_responsablefin');
+        }
+        if ($this->isGranted('ROLE_SUPER')) {
+            return $this->redirectToRoute('dashboard_superadmin');
+        }
+
+    
 
         $totalFormations   = $formationRepository->count([]);
         $totalApprenants   = $userRepository->count(['isApprenant' => true]);

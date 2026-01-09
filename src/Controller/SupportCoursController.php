@@ -21,7 +21,18 @@ class SupportCoursController extends AbstractController
                     return $this->render('ErrorPage.html.twig');
                 }
         
-        $items = $repo->findBy(['deletedAtSupCour' => null]);
+        if ($this->isGranted('ROLE_FORMATEUR')) {
+            $items = $repo->createQueryBuilder('s')
+                ->join('s.module', 'm')
+                ->join('m.formation', 'f')
+                ->where('s.deletedAtSupCour IS NULL')
+                ->andWhere('f.userForm = :formateur')
+                ->setParameter('formateur', $currentUser)
+                ->getQuery()
+                ->getResult();
+        } else {
+            $items = $repo->findBy(['deletedAtSupCour' => null]);
+        }
         $new = new SupportCours();
        
 

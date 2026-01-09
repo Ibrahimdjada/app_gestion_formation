@@ -137,5 +137,52 @@ class ResponsableFinController extends AbstractController
             'notes' => $notes,
         ]);
     }
+        #[Route('/responsablefin/dashboard', name: 'dashboard_responsablefin')]
+    public function dashboard(PaiementRepository $paiementRepository): Response
+    {
+        $currentUser = $this->getUser();
+        if (!$this->isGranted('ROLE_RESPONSABLEFIN')) {
+            return $this->render('ErrorPage.html.twig');
+        }
 
+        $totalPaiements = $paiementRepository->count([]);
+        $qb = $paiementRepository->createQueryBuilder('p');
+        $paiementsNonPaye = $qb
+            ->select('COUNT(p.id)')
+            ->where("p.statutPaiement LIKE 'Non payé%' OR p.statutPaiement LIKE 'Payé%'")
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $paiementsValides = $paiementRepository->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where("p.statutPaiement LIKE '%Validé'")
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $paiementsRefuses = $paiementRepository->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where("p.statutPaiement LIKE '%Refusé'")
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $montantTotalValide = $paiementRepository->createQueryBuilder('p')
+            ->select('SUM(p.avance)')
+            ->where("p.statutPaiement LIKE '%Validé'")
+            ->getQuery()
+            ->getSingleScalarResult() ?? 0;
+
+        $montantTotalPaiements = $paiementRepository->createQueryBuilder('p')
+            ->select('SUM(p.avance)')
+            ->getQuery()
+            ->getSingleScalarResult() ?? 0;
+
+        return $this->render('responsablefin/dashboard.html.twig', [
+            'totalPaiements' => $totalPaiements,
+            'paiementsNonPaye' => $paiementsNonPaye,
+            'paiementsValides' => $paiementsValides,
+            'paiementsRefuses' => $paiementsRefuses,
+            'montantTotalValide' => $montantTotalValide,
+            'montantTotalPaiements' => $montantTotalPaiements,
+        ]);
+    }
 }

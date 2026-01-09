@@ -144,8 +144,16 @@
               </a>
             </li>
             {% endif %}
-            <!-- Gestion utilisateur (admin uniquement) -->
             {% if is_granted('ROLE_SUPER') or is_granted('ROLE_ADMIN') %}
+                <li class="nav-item">
+                  <a href="{{ path('list_user')}}" class="nav-link">
+                    <i class="nav-icon fas fa-users"></i>
+                    <p>Utilisateurs</p>
+                  </a>
+                </li>
+            {% endif %}
+            <!-- Gestion utilisateur (admin uniquement) -->
+            {% if is_granted('ROLE_ADMIN') %}
             <li class="nav-item has-treeview">
               <a href="#" class="nav-link">
                 <i class="nav-icon fas fa-users"></i>
@@ -183,18 +191,18 @@
               </ul>
             </li>
             {% endif %}
-
-            {% if is_granted('ROLE_APPRENANT') %}
+            {% if  is_granted('ROLE_APPRENANT')  %}
               <li class="nav-item">
                   <a href="{{ path('list_formation')}}" class="nav-link">
-                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
+                    <i class="far fa-circle nav-icon"></i>
                     <p>Formations</p>
                   </a>
                 </li>
               {% endif %}
+            
 
             <!-- Gestion formation -->
-            {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN') %}
+            {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
             <li class="nav-item has-treeview">
               <a href="#" class="nav-link">
                 <i class="nav-icon fas fa-chalkboard-teacher"></i>
@@ -214,7 +222,7 @@
                 </li>
               {% endif %}
 
-              {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN')  %}
+              {% if is_granted('ROLE_ADMIN') %}
               <li class="nav-item">
                   <a href="{{ path('list_inscription')}}" class="nav-link">
                     <i class="far fa-circle nav-icon"></i>
@@ -236,7 +244,7 @@
             </li>
             {% endif %}
             
-              {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN') %}
+              {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
             <li class="nav-item has-treeview">
               <a href="#" class="nav-link">
                 <i class="nav-icon fas fa-layer-group"></i>
@@ -268,9 +276,17 @@
                   </a>
                 </li>
               {% endif %}
-            {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_RESPONSABLEFIN') %}
+            {% if  is_granted('ROLE_RESPONSABLEFIN') %}
               <li class="nav-item">
               <a href="{{ path('list_paiement')}}" class="nav-link">
+                <i class="nav-icon fas fa-credit-card"></i>
+                <p>Paiements</p>
+              </a>
+            </li>
+            {% endif %}
+            {% if is_granted('ROLE_APPRENANT') %}
+              <li class="nav-item">
+              <a href="{{ path('apprenant_paiements')}}" class="nav-link">
                 <i class="nav-icon fas fa-credit-card"></i>
                 <p>Paiements</p>
               </a>

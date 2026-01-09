@@ -42,7 +42,7 @@
             {% for apprenant in apprenants %}
               {% for inscription in apprenant.inscriptions %}
                 {% set formation = inscription.formation %}
-
+                {% if not is_granted('ROLE_FORMATEUR') or (formation.userForm and formation.userForm.id == app.user.id) %}
                 <tr>
                   <td>{{ apprenant.firstname ~ ' ' ~ apprenant.lastname }}</td>
                   <td>{{ inscription.numeroInsc ?: '-' }}</td>
@@ -58,6 +58,7 @@
                   </td>
                   {# Paiements liés à l'inscription #}
                   <td>
+                {% endif %}
                     <ul class="mb-0">
                       {% if inscription.paiements is defined and inscription.paiements|length > 0 %}
                         {% for paie in inscription.paiements %}

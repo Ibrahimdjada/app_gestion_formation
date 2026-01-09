@@ -67,7 +67,7 @@ class RegistrationFormType extends AbstractType
                     'Apprenant' => 'apprenant',
                     'Responsable Financier' => 'responsable_financier',
                 ],
-                'placeholder' => '--- Choisir un rôle ---',
+                'placeholder' => 'Choisissez le profile',
                 'attr' => ['id' => 'role-select']
             ])
 

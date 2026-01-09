@@ -15,12 +15,41 @@ class ContenuApprenantController extends AbstractController
     public function contenu(UserRepository $userRepository, ModuleRepository $moduleRepo, RequestStack $requestStack): Response
     {
        
+        if ($this->isGranted('ROLE_FORMATEUR')) {
+            $user = $this->getUser();
+            $apprenants = [];
+            $allApprenants = $userRepository->findBy([
+                'isApprenant' => true,
+                'deletedAt' => null
+            ]);
+            foreach ($allApprenants as $apprenant) {
+                foreach ($apprenant->getInscriptions() as $inscription) {
+                    $formation = $inscription->getFormation();
+                    if ($formation && $formation->getUserForm() && $formation->getUserForm()->getId() === $user->getId()) {
+                        $apprenants[] = $apprenant;
+                        break;
+                    }
+                }
+            }
+        } else {
             $apprenants = $userRepository->findBy([
-            'isApprenant' => true,
-            'deletedAt' => null
-        ]);
+                'isApprenant' => true,
+                'deletedAt' => null
+            ]);
+        }
         
-        $modules = $moduleRepo->findAll();
+        // Filtrer les modules liés au formateur connecté
+        $user = $this->getUser();
+        if ($this->isGranted('ROLE_FORMATEUR')) {
+            $modules = $moduleRepo->createQueryBuilder('m')
+                ->join('m.formation', 'f')
+                ->where('f.userForm = :formateur')
+                ->setParameter('formateur', $user)
+                ->getQuery()
+                ->getResult();
+        } else {
+            $modules = $moduleRepo->findAll();
+        }
         $sessionMap = $requestStack->getSession()->get('evaluation_module_map', []);
         $evaluationModuleMap = [];
 

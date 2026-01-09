@@ -60,6 +60,7 @@ class FormationType extends AbstractType
                               ->setParameter('val', true);
                 },
                 'placeholder' => 'Sélectionnez un formateur',
+                'disabled' => (isset($options['formateur_edit']) && $options['formateur_edit'] === true),
             ]);
     }
 
@@ -67,6 +68,7 @@ class FormationType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Formation::class,
+            'formateur_edit' => false,
         ]);
     }
 }

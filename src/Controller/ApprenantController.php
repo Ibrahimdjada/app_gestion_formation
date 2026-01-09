@@ -21,7 +21,7 @@ class ApprenantController extends AbstractController
     public function list(EntityManagerInterface $entityManager): Response
     {
         $currentUser = $this->getUser();
-        if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN])) {
+        if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN, Constantes::ROLE_FORMATEUR])) {
             return $this->render('ErrorPage.html.twig');
         }
 

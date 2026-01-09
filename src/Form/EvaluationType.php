@@ -25,30 +25,34 @@ class EvaluationType extends AbstractType
         $this->formationRepository = $formationRepository;
     }
 
-    private function getFormationModuleChoices(): array
+    private function getFormationModuleChoices($formateur = null): array
     {
-        $formations = $this->formationRepository->createQueryBuilder('f')
-            ->innerJoin('f.inscriptions', 'i')
-            ->andWhere('i.deletedAtInsc IS NULL')
+        $qb = $this->formationRepository->createQueryBuilder('f')
+            ->leftJoin('f.inscriptions', 'i')
             ->leftJoin('f.modules', 'm')
-            ->addSelect('m')
-            ->getQuery()
-            ->getResult();
+            ->addSelect('m');
+        if ($formateur) {
+            $qb->andWhere('f.userForm = :formateur')
+                ->setParameter('formateur', $formateur)
+                ->andWhere('i.deletedAtInsc IS NULL');
+        }
+        // Pour admin, ne filtre pas sur userForm ni sur inscription
+        $formations = $qb->getQuery()->getResult();
 
         $options = [];
-       foreach ($formations as $f) {
+        foreach ($formations as $f) {
             if (is_iterable($f->getModule())) {
                 foreach ($f->getModule() as $m) {
                     $options[$f->getTitre() . ' du ' . $m->getDateFinMod()->format('d/m/Y') . ' - ' . $m->getTitreMod()] = $m->getId();
                 }
             }
         }
-
         return $options;
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $formateur = $options['formateur'] ?? null;
         $builder
             ->add('type', ChoiceType::class, [
                 'choices' => [
@@ -66,7 +70,7 @@ class EvaluationType extends AbstractType
             ->add('formation_module', ChoiceType::class, [
                     'label' => 'Formation et module',
                     'placeholder' => 'Sélectionnez une formation et un module',
-                    'choices' => $this->getFormationModuleChoices(),
+                    'choices' => $this->getFormationModuleChoices($formateur),
                     'mapped' => false, // on ne touche pas à l'entité
                 ])
             ->add('inscription', EntityType::class, [
@@ -112,6 +116,7 @@ class EvaluationType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Evaluation::class,
+            'formateur' => null,
         ]);
     }
 }

@@ -27,12 +27,26 @@ class EvaluationController extends AbstractController
         if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN, Constantes::ROLE_FORMATEUR])) {
             return $this->render('ErrorPage.html.twig');
         }
-        $items = $repo->findBy(['deletedAtEval' => null]);
+        if ($this->isGranted('ROLE_FORMATEUR')) {
+            $items = $repo->createQueryBuilder('e')
+                ->join('e.formation', 'f')
+                ->where('e.deletedAtEval IS NULL')
+                ->andWhere('f.userForm = :formateur')
+                ->setParameter('formateur', $currentUser)
+                ->getQuery()
+                ->getResult();
+        } else {
+            $items = $repo->findBy(['deletedAtEval' => null]);
+        }
         $new = new Evaluation();
-        $form = $this->createForm(EvaluationType::class, $new);
+        $form = $this->createForm(EvaluationType::class, $new, [
+            'formateur' => $this->isGranted('ROLE_FORMATEUR') ? $currentUser : null
+        ]);
         $editForms = [];
         foreach ($items as $it) {
-            $editForms[$it->getId()] = $this->createForm(EvaluationType::class, $it)->createView();
+            $editForms[$it->getId()] = $this->createForm(EvaluationType::class, $it, [
+                'formateur' => $this->isGranted('ROLE_FORMATEUR') ? $currentUser : null
+            ])->createView();
         }
         $noteForms = [];
         foreach ($items as $evaluation) {
@@ -155,7 +169,9 @@ class EvaluationController extends AbstractController
     public function add(Request $request, EntityManagerInterface $em, ModuleRepository $moduleRepo, \App\Repository\EvaluationRepository $evaluationRepo): Response
     {
         $evaluation = new Evaluation();
-        $form = $this->createForm(EvaluationType::class, $evaluation);
+        $form = $this->createForm(EvaluationType::class, $evaluation, [
+            'formateur' => $this->getUser()
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

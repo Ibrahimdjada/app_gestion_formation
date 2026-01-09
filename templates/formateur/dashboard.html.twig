@@ -1,0 +1,117 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}
+  <title>Tableau de bord Formateur</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card mb-4">
+      <div class="card-header bg-primary text-white">
+        <h3 class="card-title">Bienvenue, {{ app.user.firstName }} {{ app.user.lastName }}</h3>
+      </div>
+      <div class="card-body">
+        <div class="row text-center">
+          {# <div class="col-md-2">
+            <div class="card shadow-sm mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Formations</h5>
+                <p class="display-4">{{ formations|length }}</p>
+                <a href="{{ path('formateur_formations', {'id': app.user.id}) }}" class="btn btn-outline-primary btn-sm">Gérer</a>
+              </div>
+            </div>
+          </div> #}
+          <div class="col-md-4">
+            <div class="card shadow-sm mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Formations (Modules) </h5>
+                <p class="display-4">{{ formations|length }}</p>
+                <a href="{{ path('list_formation') }}" class="btn btn-outline-primary btn-sm">Voir</a>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card shadow-sm mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Apprenants</h5>
+                <p class="display-4">{{ apprenants|length }}</p>
+                {# <a href="{{ path('list_apprenant') }}" class="btn btn-outline-primary btn-sm">Voir</a> #}
+              </div>
+            </div>
+          </div>
+          {# <div class="col-md-3">
+            <div class="card shadow-sm mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Inscriptions</h5>
+                <p class="display-4">{{ inscriptions|length }}</p>
+              </div>
+            </div>
+          </div> #}
+          {# <div class="col-md-3">
+            <div class="card shadow-sm mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Formation Débutées</h5>
+                <p class="display-4">{{ formationsDebutees|length }}</p>
+              </div>
+            </div>
+          </div> #}
+          <div class="col-md-4">
+            <div class="card shadow-sm mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Évaluations</h5>
+                <p class="display-4">{{ evaluations|length }}</p>
+                <a href="{{ path('list_evaluation') }}" class="btn btn-outline-primary btn-sm">Gérer</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h4 class="card-title">Mes formations</h4>
+        <a href="{{ path('formateur_ajouter_formation') }}" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#ajouterFormationModal" data-toggle="modal" data-target="#ajouterFormationModal">+ Nouvelle formation</a>
+      </div>
+      <div class="card-body">
+        {% if formations is not empty %}
+          <ul class="list-group">
+            {% for f in formations %}
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>{{ f.titre }}</strong> <br>
+                  <small>{{ f.dateDebut|date('d/m/Y') }} → {{ f.dateFin|date('d/m/Y') }}</small><br>
+                  <span{{ f.statut == 'active' ? ' class="badge bg-success"' : ' class="badge bg-warning text-dark"' }}>{{ f.statut | capitalize }}
+                  </span>
+                </div>
+                <div>
+                  <a href="#" class="btn btn-primary btn-sm">Gérer</a>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted">Aucune formation créée pour le moment.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% for msg in app.flashes('success') %}
+  <div class="alert alert-success" role="alert">
+    {{ msg }}
+  </div>
+{% endfor %}
+{% for msg in app.flashes('error') %}
+  <div class="alert alert-danger" role="alert">
+    {{ msg }}
+  </div>
+{% endfor %}
+{% include 'formateur/ajouter_formation_modal.html.twig' with { message: message|default(null) } %}
+{% for f in formations %}
+  {% include 'formateur/gestion_formation_modal.html.twig' with { formation: f } only %}
+{% endfor %}
+{% block javascripts %}
+  {{ parent() }}
+{% endblock %}
+{% endblock %}

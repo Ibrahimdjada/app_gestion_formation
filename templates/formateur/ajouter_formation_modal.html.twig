@@ -1,0 +1,40 @@
+<div class="modal fade" id="ajouterFormationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">Ajouter une formation</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="ajouterFormationForm" method="post" action="{{ path('formateur_ajouter_formation') }}">
+          <!-- Ajoutez ici les champs du formulaire de création de formation -->
+          <div class="mb-3">
+            <label for="titre" class="form-label">Titre</label>
+            <input type="text" class="form-control" id="titre" name="titre" required>
+          </div>
+          <div class="mb-3">
+            <label for="dateDebut" class="form-label">Date début</label>
+            <input type="date" class="form-control" id="dateDebut" name="dateDebut" required>
+          </div>
+          <div class="mb-3">
+            <label for="dateFin" class="form-label">Date fin</label>
+            <input type="date" class="form-control" id="dateFin" name="dateFin" required>
+          </div>
+          <div class="mb-3">
+            <label for="tarif" class="form-label">Tarif</label>
+            <input type="float" class="form-control" id="tarif" name="tarif" required>
+          </div>
+          {% if message %}
+            <div class="alert alert-success" role="alert">
+              {{ message }}
+            </div>
+          {% endif %}
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-success">Créer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

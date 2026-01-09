@@ -33,6 +33,22 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * Retourne les apprenants inscrits à au moins une formation du formateur donné
+     */
+    public function findApprenantsByFormateur(User $formateur): array
+    {
+        $qb = $this->createQueryBuilder('u')
+            ->innerJoin('u.inscriptions', 'i')
+            ->innerJoin('i.formation', 'f')
+            ->where('f.userForm = :formateur')
+            ->andWhere('u.roles LIKE :role')
+            ->setParameter('formateur', $formateur)
+            ->setParameter('role', '%ROLE_APPRENANT%')
+            ->groupBy('u.id');
+        return $qb->getQuery()->getResult();
+    }
+
 //    /**
 //     * @return User[] Returns an array of User objects
 //     */

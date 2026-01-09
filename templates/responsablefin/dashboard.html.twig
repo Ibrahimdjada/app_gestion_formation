@@ -1,0 +1,82 @@
+{% extends 'Layout.html.twig' %}
+
+{% block title %}
+  <title>Dashboard Responsable Financier</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-md-3">
+        <div class="card bg-info text-white mb-3">
+          <div class="card-body d-flex align-items-center">
+            <i class="fas fa-money-bill-wave fa-2x me-3"></i>&nbsp;&nbsp;&nbsp;&nbsp;
+            <div>
+              <h5 class="card-title mb-1">Total paiements</h5>
+              <p class="card-text mb-0">{{ totalPaiements }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card bg-warning text-dark mb-3">
+          <div class="card-body d-flex align-items-center">
+            <i class="fas fa-hourglass-half fa-2x me-3"></i>&nbsp;&nbsp;&nbsp;&nbsp;
+            <div>
+              <h5 class="card-title mb-1">Non payés</h5>
+              <p class="card-text mb-0">{{ paiementsNonPaye }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card bg-success text-white mb-3">
+          <div class="card-body d-flex align-items-center">
+            <i class="fas fa-check-circle fa-2x me-3"></i>&nbsp;&nbsp;&nbsp;&nbsp;
+            <div>
+              <h5 class="card-title mb-1">Validés</h5>
+              <p class="card-text mb-0">{{ paiementsValides }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card bg-danger text-white mb-3">
+          <div class="card-body d-flex align-items-center">
+            <i class="fas fa-times-circle fa-2x me-3"></i>&nbsp;&nbsp;&nbsp;&nbsp;
+            <div>
+              <h5 class="card-title mb-1">Refusés</h5>
+              <p class="card-text mb-0">{{ paiementsRefuses }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+              <div class="card">
+                <div class="card-header d-flex align-items-center">
+                  <i class="fas fa-coins fa-lg me-2 text-success"></i> &nbsp;&nbsp;&nbsp;&nbsp;
+                  <h3 class="card-title mb-0">Montant total paiements validés</h3>
+                </div>
+                <div class="card-body">
+                  <h2>{{ montantTotalValide|number_format(0, ',', ' ') }} FCFA</h2>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header d-flex align-items-center">
+                  <i class="fas fa-wallet fa-lg me-2 text-info"></i>
+                  <h3 class="card-title mb-0">&nbsp;&nbsp;&nbsp;&nbsp;Montant total de tous les paiements</h3>
+                </div>
+                <div class="card-body">
+                  <h2>{{ montantTotalPaiements|number_format(0, ',', ' ') }} FCFA</h2>
+                </div>
+              </div>
+            </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

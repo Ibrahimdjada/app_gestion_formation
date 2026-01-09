@@ -39,14 +39,23 @@ class FormationController extends AbstractController
                 ->orderBy('f.dateDebut', 'ASC')
                 ->getQuery()
                 ->getResult();
+        } else if ($this->isGranted('ROLE_FORMATEUR')) {
+            $formations = $repo->findBy([
+                'deletedAtForm' => null,
+                'userForm' => $currentUser
+            ]);
         } else {
             $formations = $repo->findBy(['deletedAtForm' => null]);
         }
         $newFormation = new Formation();
-        $form = $this->createForm(FormationType::class, $newFormation);
+        $form = $this->isGranted('ROLE_FORMATEUR')
+            ? $this->createForm(FormationType::class, $newFormation, ['formateur_edit' => true])
+            : $this->createForm(FormationType::class, $newFormation);
         $editForms = [];
         foreach ($formations as $formation) {
-        $editForms[$formation->getId()] = $this->createForm(FormationType::class, $formation)->createView();
+            $editForms[$formation->getId()] = $this->isGranted('ROLE_FORMATEUR')
+                ? $this->createForm(FormationType::class, $formation, ['formateur_edit' => true])->createView()
+                : $this->createForm(FormationType::class, $formation)->createView();
         }
         $moduleForms = [];
         foreach ($formations as $formation) {
@@ -104,7 +113,9 @@ class FormationController extends AbstractController
                 return $this->render('ErrorPage.html.twig');
             }
         $formation = new Formation();
-        $form = $this->createForm(FormationType::class, $formation);
+        $form = $this->isGranted('ROLE_FORMATEUR')
+            ? $this->createForm(FormationType::class, $formation, ['formateur_edit' => true])
+            : $this->createForm(FormationType::class, $formation);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -114,7 +125,7 @@ class FormationController extends AbstractController
                 $this->addFlash('error', 'Une formation avec ce titre existe déjà.');
                 return $this->redirectToRoute('list_formation');
             }
-            $formation->setStatut('En attente');
+            $formation->setStatut('Non debuter');
 
             if ($formation->getDateFin() <= $formation->getDateDebut()) {
                 $this->addFlash('error', 'La date de fin doit être postérieure à la date de début.');
@@ -143,18 +154,21 @@ class FormationController extends AbstractController
         if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN, Constantes::ROLE_FORMATEUR])) {
                 return $this->render('ErrorPage.html.twig');
             }
-        $form = $this->createForm(FormationType::class, $formation);
+        $form = $this->isGranted('ROLE_FORMATEUR')
+            ? $this->createForm(FormationType::class, $formation, ['formateur_edit' => true])
+            : $this->createForm(FormationType::class, $formation);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $formation->setUpdatedBy($this->getUser());
             $formation->setUpdatedAt(new \DateTime());
-
             if ($formation->getDateFin() <= $formation->getDateDebut()) {
                 $this->addFlash('error', 'La date de fin doit être postérieure à la date de début.');
                 return $this->redirectToRoute('list_formation');
             }
-
+            if ($this->isGranted('ROLE_FORMATEUR')) {
+                $formation->setUserForm($this->getUser());
+            }
             $em->flush();
             $this->addFlash('success', 'Formation mise à jour avec succès.');
         }

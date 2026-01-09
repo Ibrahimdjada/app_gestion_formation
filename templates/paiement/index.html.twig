@@ -46,7 +46,10 @@
               <th>Date</th>
               <th>Statut</th>
               <th>Reçu transfert</th>
-              <th class="text-center">Finaliser</th>
+              <th class="text-center">Finaliser/Reçu</th>
+              {% if is_granted('ROLE_RESPONSABLEFIN') %}
+              <th class="text-center">Valider/Refuser</th>
+              {% endif %}
               <th class="text-center">Actions</th>
             </tr>
           </thead>
@@ -71,11 +74,27 @@
                   {% endif %}
                 </td>
                 <td class="text-center">
-                <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#finalizePaiementModal{{ paiement.id }}">
-                    <i class="fas fa-check"></i>
-                  </button>
+                  {% if paiement.statutPaiement != 'Non payé -- Refusé' %}
+                    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#finalizePaiementModal{{ paiement.id }}">
+                        <i class="fas fa-check"></i>
+                    </button>
+                  {% endif %}
+                  <a class="btn btn-info btn-sm" href="{{ path('paiement_recu', {'id': paiement.id}) }}" target="_blank">
+                    <i class="fa fa-file-invoice"></i> Reçu
+                  </a>
+                  {% if is_granted('ROLE_RESPONSABLEFIN') %}
+                  <td class="text-center">
+                    <a href="{{ path('valider_paiement', {'id': paiement.id}) }}" class="btn btn-success btn-sm" title="Valider" onclick="return confirm('Valider ce paiement ?')">
+                      <i class="fas fa-thumbs-up"></i>
+                    </a>
+                    <a href="{{ path('refuser_paiement', {'id': paiement.id}) }}" class="btn btn-danger btn-sm" title="Refuser" onclick="return confirm('Refuser ce paiement ?')">
+                      <i class="fas fa-thumbs-down"></i>
+                    </a>
+                  </td>
+                  {% endif %}
                 </td>
-                <td class="text-center">
+                
+                  <td class="text-center">
                   <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editPaiementModal{{ paiement.id }}">
                     <i class="fas fa-edit"></i>
                   </button>
@@ -83,7 +102,8 @@
                   <a class="btn btn-warning btn-sm" href="{{ path('annuler_paiement', {'id': paiement.id}) }}" onclick="return confirm('Êtes-vous sûr de vouloir annuler ce paiement ?')">
                       <i class="fa fa-ban"></i>
                       <span class="sr-only">annuler</span>
-                    </a>
+                  </a>
+                  
                 </td>
               </tr>
 

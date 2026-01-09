@@ -30,50 +30,10 @@
                       <div>{{ insc.formation ? insc.formation.titre : '-' }}</div>
                       <div><small>Statut: {{ insc.statutInsc ?: '-' }}</small></div>
                     </div>
-                    <div>
-                      {% set hasPaiement = insc.paiements|length > 0 %}
-                      {% if not hasPaiement and insc.statutInsc != 'Confirmé' %}
-                        <button class="btn btn-success btn-sm paiement-btn" id="paiement-btn-{{ insc.id }}" data-toggle="modal" data-target="#paiementModal" data-insc-id="{{ insc.id }}" data-reste="{{ insc.formation.tarif }}">Faire paiement</button>
-                      {% endif %}
-                    </div>
                   </li>
                 {% endfor %}
               </ul>
-{# Modal Paiement placé en dehors du bloc d'inscription pour éviter tout conflit #}
-<div class="modal fade" id="paiementModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header bg-success">
-        <h5 class="modal-title">Paiement de la formation</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <form id="paiementForm" method="post" enctype="multipart/form-data">
-          <input type="hidden" name="paiement[inscription]" id="paiement_inscription_id">
-          <div class="mb-3">
-            <label for="paiement_avance" class="form-label">Montant à payer</label>
-            <input type="float"  class="form-control" id="paiement_avance" min="1" required>
-          </div>
-          <div class="mb-3">
-            <label for="paiement_moyen" class="form-label">Moyen de paiement</label>
-            <select class="form-control" name="paiement[moyen]" id="paiement_moyen" required>
-              <option value="Especes">Espèces</option>
-              <option value="Mobile Money">Mobile Money</option>
-            </select>
-          </div>
-          <div class="mb-3">
-            <label for="paiement_fichier" class="form-label">Justificatif (si Mobile Money)</label>
-            <input type="file" class="form-control" name="paiement[fichierPaiement]" id="paiement_fichier">
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-            <button type="submit" class="btn btn-success">Valider le paiement</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
+
            
                {% else %}
               <p>Aucune inscription pour le moment.</p>
@@ -151,13 +111,17 @@
               {% else %}
                 <div class="list-group">
                   {% for f in availableFormations %}
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ path('list_inscription') }}?apprenant_id={{ app.user.id }}">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
                       <div>
                         <strong>{{ f.titre }}</strong><br>
                         <small>{{ f.dateDebut ? f.dateDebut|date('d/m/Y') : '' }} → {{ f.dateFin ? f.dateFin|date('d/m/Y') : '' }}</small>
                       </div>
-                      <span class="badge bg-primary">S'inscrire</span>
-                    </a>
+                      <button type="button" class="btn btn-primary btn-inscrire"
+                              data-formation-id="{{ f.id }}"
+                              data-formation-title="{{ f.titre|e('html_attr') }}">
+                        S'inscrire
+                      </button>
+                    </div>
                   {% endfor %}
                 </div>
               {% endif %}
@@ -243,11 +207,7 @@
                         <div><a href="{{ asset('uploads/paiements/' ~ p.fichierPaiement) }}" target="_blank">Voir justificatif</a></div>
                       {% endif %}
                     </div>
-                    <div>
-                      {% if p.reste is defined and p.reste > 0 and p.statutPaiement != 'Payé' %}
-                        <button class="btn btn-warning btn-sm paiement-btn" id="finaliser-btn-{{ p.id }}" data-toggle="modal" data-target="#paiementModal" data-insc-id="{{ p.inscription.id }}" data-reste="{{ p.reste }}">Finaliser paiement</button>
-                      {% endif %}
-                    </div>
+                    <!-- Bouton finaliser paiement supprimé -->
                   </li>
                 {% endfor %}
               </ul>
@@ -349,44 +309,31 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      var paiementForm = document.getElementById('paiementForm');
+      if (paiementForm) {
+        paiementForm.addEventListener('submit', function (e) {
+          // On laisse le submit normal, mais on désactive le bouton pour éviter le double envoi
+          var submitBtn = paiementForm.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.disabled = true;
+        });
+      }
+
+      // Fermer le modal et recharger la page si succès (message flash présent)
       var paiementModalEl = document.getElementById('paiementModal');
       if (paiementModalEl) {
-        paiementModalEl.addEventListener('show.bs.modal', function (event) {
-          var button = event.relatedTarget;
-          if (button) {
-            var inscId = button.getAttribute('data-insc-id');
-            var reste = button.getAttribute('data-reste');
-            document.getElementById('paiement_inscription_id').value = inscId;
-            document.getElementById('paiement_avance').value = reste;
-            document.getElementById('paiement_avance').setAttribute('max', reste);
-
-            // Déterminer la route et le name du champ selon le bouton
-            var form = document.getElementById('paiementForm');
-            var inputAvance = document.getElementById('paiement_avance');
-            if (button.classList.contains('btn-success')) {
-              // Nouveau paiement
-              form.action = '{{ path('apprenant_add_paiement') }}';
-              inputAvance.setAttribute('name', 'paiement[avance]');
-            } else if (button.classList.contains('btn-warning')) {
-              // Finaliser paiement
-              var paiementId = null;
-              {% if paiements is defined and paiements is not empty %}
-                {% for p in paiements %}
-                  if (inscId == '{{ p.inscription.id }}' && {{ p.reste|default(0) }} > 0 && '{{ p.statutPaiement }}' != 'Payé') {
-                    paiementId = '{{ p.id }}';
-                  }
-                {% endfor %}
-              {% endif %}
-              if (paiementId) {
-                form.action = '{{ path('apprenant_finalize_paiement', {'id': 'PAIEMENT_ID'}) }}'.replace('PAIEMENT_ID', paiementId);
-                inputAvance.setAttribute('name', 'reliquat');
-              }
-            }
-          }
-        });
+        var hasSuccess = document.querySelector('.alert-success');
+        if (hasSuccess) {
+          var bsModal = bootstrap.Modal.getOrCreateInstance(paiementModalEl);
+          setTimeout(function() {
+            bsModal.hide();
+            window.location.reload();
+          }, 1200);
+        }
       }
     });
   </script>
+
+ 
 
   <script>
     // Ensure ticket modal opens even if data attributes fail

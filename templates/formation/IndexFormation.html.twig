@@ -11,7 +11,7 @@
       <div class="card-header d-flex justify-content-between align-items-center">
         <h3 class="card-title">Liste des formations</h3>
         <div class="d-flex align-items-center gap-2">
-          {% if not is_granted('ROLE_APPRENANT') %}
+          {% if not is_granted('ROLE_APPRENANT') and not is_granted('ROLE_FORMATEUR') %}
             <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addFormationModal">
               <i class="fas fa-formation-plus"></i> Ajouter une formation
             </button>
@@ -40,8 +40,9 @@
               <th>Date début</th>
               <th>Date fin</th>
               <th>Tarif</th>
-              {% if not is_granted('ROLE_APPRENANT') %}
+              
               <th>Statut</th>
+              {% if not is_granted('ROLE_APPRENANT') and not is_granted('ROLE_FORMATEUR') %}
               <th>Créé par</th>
               {% endif %}
               <th class="text-center">Modules</th>
@@ -56,8 +57,9 @@
                 <td>{{ formation.dateDebut|date('d/m/Y') }}</td>
                 <td>{{ formation.dateFin|date('d/m/Y') }}</td>
                 <td>{{ formation.tarif|number_format(0, ',', ' ') }} FCFA</td>
-                {% if not is_granted('ROLE_APPRENANT') %}
+                
                 <td>{{ formation.statut }}</td>
+                {% if not is_granted('ROLE_APPRENANT') and not is_granted('ROLE_FORMATEUR') %}
                 <td>{{ formation.createdBy ? formation.createdBy.firstname ~ ' ' ~ formation.createdBy.lastname : '-' }}</td>
                 {% endif %}
                 <td class="text-center">
@@ -153,6 +155,7 @@
                         <div class="col-md-6">{{ form_row(editForms[formation.id].tarif) }}</div>
                         <div class="col-md-6">{{ form_row(editForms[formation.id].description) }}</div>
                         <div class="col-md-6">{{ form_row(editForms[formation.id].userForm) }}</div>
+                        <div class="col-md-6">{{ form_row(editForms[formation.id].dateDebut) }}</div>
                         <div class="col-md-6">{{ form_row(editForms[formation.id].dateFin) }}</div>
                         
                       </div>
@@ -460,7 +463,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (activeButton) {
                   activeButton.classList.remove('btn-primary');
                   activeButton.classList.add('btn-secondary');
-                  activeButton.innerHTML = '<i class="fas fa-clock"></i> En attente';
+                  activeButton.innerHTML = '<i class="fas fa-clock"></i> Non debuter';
                   activeButton.disabled = true;
                 }
                 setTimeout(() => { if (bsModal) bsModal.hide(); }, 1000);

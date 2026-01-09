@@ -14,7 +14,7 @@
       <div class="card-body">
         <ul>
           {% for f in formations %}
-            <li>{{ f.titre }} — <a href="{{ path('show_formation', {'id': f.id}) }}">Voir</a></li>
+            <li>{{ f.titre }} — <a href="#">Voir</a></li>
           {% else %}
             <li>Aucune formation trouvée.</li>
           {% endfor %}

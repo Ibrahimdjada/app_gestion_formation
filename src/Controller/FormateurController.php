@@ -123,7 +123,7 @@ class FormateurController extends AbstractController
     #[Route('/formateur/{id}/formations', name: 'formateur_formations')]
     public function formations(User $formateur, FormationRepository $formationRepository): Response
     {
-        $formations = $formationRepository->findBy(['userForm' => $formateur, 'deletedAt' => null]);
+        $formations = $formationRepository->findBy(['userForm' => $formateur, 'deletedAtForm' => null]);
 
         return $this->render('user/formateur_formations.html.twig', [
             'formateur' => $formateur,
