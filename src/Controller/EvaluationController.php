@@ -44,9 +44,7 @@ class EvaluationController extends AbstractController
         ]);
         $editForms = [];
         foreach ($items as $it) {
-            $editForms[$it->getId()] = $this->createForm(EvaluationType::class, $it, [
-                'formateur' => $this->isGranted('ROLE_FORMATEUR') ? $currentUser : null
-            ])->createView();
+            $editForms[$it->getId()] = $this->createForm(EditEvaluationType::class, $it)->createView();
         }
         $noteForms = [];
         foreach ($items as $evaluation) {
@@ -272,7 +270,7 @@ class EvaluationController extends AbstractController
         if ($this->isCsrfTokenValid('delete'.$item->getId(), $request->request->get('_token'))) {
             $item->setDeletedAt(new \DateTime());
             $em->flush();
-            $this->addFlash('success', 'Évaluation supprimée.');
+            $this->addFlash('success', 'Évaluation annulée.');
         }
 
         return $this->redirectToRoute('list_evaluation');

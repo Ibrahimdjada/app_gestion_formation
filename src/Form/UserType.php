@@ -62,14 +62,13 @@ class UserType extends AbstractType
 
             ->add('roleChoice', ChoiceType::class, [
                 'mapped' => false,
-                'label' => 'Rôle',
+                'label' => 'Profil',
                 'choices' => [
-                    'Administrateur' => 'admin',
                     'Formateur' => 'formateur',
                     'Apprenant' => 'apprenant',
                     'Responsable Financier' => 'responsable_financier',
                 ],
-                'placeholder' => '--- Choisir un rôle ---',
+                'placeholder' => '--- Choisir le profil ---',
                 'attr' => ['id' => 'role-select']
             ])
 

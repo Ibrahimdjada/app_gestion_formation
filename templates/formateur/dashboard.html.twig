@@ -5,11 +5,12 @@
 {% endblock %}
 
 {% block content %}
+
 <section class="content">
   <div class="container-fluid">
     <div class="card mb-4">
       <div class="card-header bg-primary text-white">
-        <h3 class="card-title">Bienvenue, {{ app.user.firstName }} {{ app.user.lastName }}</h3>
+        <h3 class="card-title">Bienvenue {{ app.user.firstName }} {{ app.user.lastName }}</h3>
       </div>
       <div class="card-body">
         <div class="row text-center">
@@ -61,7 +62,7 @@
               <div class="card-body">
                 <h5 class="card-title">Évaluations</h5>
                 <p class="display-4">{{ evaluations|length }}</p>
-                <a href="{{ path('list_evaluation') }}" class="btn btn-outline-primary btn-sm">Gérer</a>
+                <a href="{{ path('list_evaluation') }}" class="btn btn-outline-primary btn-sm">Voir</a>
               </div>
             </div>
           </div>
@@ -84,9 +85,9 @@
                   <span{{ f.statut == 'active' ? ' class="badge bg-success"' : ' class="badge bg-warning text-dark"' }}>{{ f.statut | capitalize }}
                   </span>
                 </div>
-                <div>
+                {# <div>
                   <a href="#" class="btn btn-primary btn-sm">Gérer</a>
-                </div>
+                </div> #}
               </li>
             {% endfor %}
           </ul>

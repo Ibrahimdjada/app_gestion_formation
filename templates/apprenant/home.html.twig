@@ -5,6 +5,25 @@
 {% endblock %}
 
 {% block content %}
+
+{% if app.user and app.user.notifications and app.user.notifications|length > 0 %}
+  <div class="alert alert-info text-center">
+    <strong>Notifications :</strong>
+    <ul class="mb-0" style="list-style:none; padding-left:0;">
+      {% for notif in app.user.notifications %}
+        <li>{{ notif.message }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<div class="container-fluid">
+    <div class="card mb-4">
+      <div class="card-header bg-primary text-white">
+        <h3 class="card-title">Bienvenue {{ app.user.firstName }} {{ app.user.lastName }}</h3>
+      </div>
+    </div>
+  </div>
 <section class="content">
   {% for message in app.flashes('success') %}
     <div class="alert alert-success text-center">{{ message }}</div>
@@ -28,7 +47,7 @@
                     <div>
                       <strong>{{ insc.numeroInsc ?: ('Insc' ~ '%04d'|format(insc.id)) }}</strong>
                       <div>{{ insc.formation ? insc.formation.titre : '-' }}</div>
-                      <div><small>Statut: {{ insc.statutInsc ?: '-' }}</small></div>
+                      <div><small> <strong>Statut: {{ insc.statutInsc ?: '-' }}</strong></small></div>
                     </div>
                   </li>
                 {% endfor %}
@@ -200,8 +219,8 @@
                   <li class="list-group-item d-flex justify-content-between align-items-center">
                     <div>
                       <strong>{{ p.numeroPaiement ?: ('#' ~ p.id) }}</strong> de {{ p.inscription ? p.inscription.numeroInsc ~ ' -- ' ~ p.inscription.formation.titre  : '-' }}</strong>
-                      <div><small>Date: {{ p.date ? p.date|date('d/m/Y') : '-' }} — Statut: {{ p.statutPaiement }}</small></div>
-                      <div><small>Montant payé: {{ p.avance is defined and p.avance ? p.avance |number_format(0, ',', ' ') ~ ' FCFA' : '-' }} — Reste: {{ p.reste |number_format(0, ',', ' ') ~ ' FCFA'}}</small></div>
+                      <div><small>Date: {{ p.date ? p.date|date('d/m/Y') : '-' }} —  <strong> Statut: {{ p.statutPaiement }}</strong></small></div>
+                      <div><small>Montant payé: {{ p.avance is defined and p.avance ? p.avance |number_format(0, ',', ' ') ~ ' FCFA' : '-' }} —  <strong>Reste: {{ p.reste |number_format(0, ',', ' ') ~ ' FCFA'}}</strong></small></div>
                       
                       {% if p.fichierPaiement %}
                         <div><a href="{{ asset('uploads/paiements/' ~ p.fichierPaiement) }}" target="_blank">Voir justificatif</a></div>

@@ -28,7 +28,7 @@
           <div class="alert alert-danger">{{ message }}</div>
         {% endfor %}
         
-        <table id="inscriptionTable" class="table table-bordered table-hover">
+        <table id="inscriptionTable1" class="table table-bordered table-hover">
           <thead>
             <tr>
             {% if not is_granted('ROLE_APPRENANT') %}
@@ -96,7 +96,7 @@
 
   <script>
     $(document).ready(function () {
-      var table = $('#inscriptionTable').DataTable({
+      var table = $('#inscriptionTable1').DataTable({
         responsive: true,
         lengthChange: true,
         autoWidth: false,

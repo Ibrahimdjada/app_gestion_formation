@@ -57,8 +57,8 @@ class EvaluationType extends AbstractType
             ->add('type', ChoiceType::class, [
                 'choices' => [
                     'Test niveau' => 'Test niveau',
-                    'Evaluation' => 'Evaluation',
-                    'Test final' => 'Test final',
+                    'Devoir' => 'Devoir',
+                    'Examen' => 'Examen',
                 ],
                 'label' => 'Type d\'évaluation',
             ])

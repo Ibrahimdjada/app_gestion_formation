@@ -138,10 +138,14 @@ class ApprenantController extends AbstractController
         return $this->redirectToRoute('list_apprenant');
     }
 
-    #[Route('/apprenant/{id}/details', name: 'apprenant_details')]
+    #[Route('/details_apprenant/{id}', name: 'apprenant_details')]
     public function details(User $apprenant, InscriptionRepository $inscriptionRepo, PaiementRepository $paiementRepo, NoteRepository $noteRepo): Response
     {
-        $inscriptions = $inscriptionRepo->findBy(['apprenant' => $apprenant, 'deletedAt' => null]);
+        $currentUser = $this->getUser();
+        if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN])) {
+            return $this->render('ErrorPage.html.twig');
+        }
+        $inscriptions = $inscriptionRepo->findBy(['apprenant' => $apprenant, 'deletedAtInsc' => null]);
 
         $paiements = $paiementRepo->createQueryBuilder('p')
             ->join('p.inscription', 'i')

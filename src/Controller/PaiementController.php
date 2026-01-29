@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Paiement;
 use App\Form\PaiementType;
+use App\Form\EditPaiementType;
 use App\Repository\PaiementRepository;
 use App\Repository\InscriptionRepository;
 use App\Constante\Constantes;
@@ -39,7 +40,7 @@ class PaiementController extends AbstractController
 
         $editForms = [];
         foreach ($paiements as $p) {
-            $editForms[$p->getId()] = $this->createForm(PaiementType::class, $p)->createView();
+            $editForms[$p->getId()] = $this->createForm(EditPaiementType::class, $p)->createView();
         }
 
         return $this->render('paiement/index.html.twig', [
@@ -60,7 +61,7 @@ class PaiementController extends AbstractController
         $paiements = $repo->findBy(['deletedAtPaie' => null]);
         
 
-        return $this->render('paiement/index.html.twig', [
+        return $this->render('paiement/Affindex.html.twig', [
             'paiements' => $paiements,
         ]);
     }
@@ -71,65 +72,68 @@ class PaiementController extends AbstractController
         $paiement = new Paiement();
         $form = $this->createForm(PaiementType::class, $paiement);
         $form->handleRequest($request);
-         $dateJour = new \DateTime(); 
+        $dateJour = new \DateTime();
         if ($form->isSubmitted() && $form->isValid()) {
-           
-            $paiement->setCreatedBy($this->getUser());
-
-           $paiement->setDate($dateJour);
-
-            
             $insc = $paiement->getInscription();
             if (!$insc) {
                 $this->addFlash('error', 'Inscription invalide.');
                 return $this->redirectToRoute('list_paiement');
             }
-
+            // Vérifier si un paiement existe déjà pour cette inscription (même formation et apprenant)
+            $paiementExistant = $em->getRepository(Paiement::class)->findOneBy([
+                'inscription' => $insc,
+                'deletedAtPaie' => null
+            ]);
+            if ($paiementExistant) {
+                $this->addFlash('error', 'Un paiement a déjà été commencé pour cette inscription. Veuillez le finaliser.');
+                return $this->redirectToRoute('list_paiement');
+            }
+            $paiement->setCreatedBy($this->getUser());
+            
+            $paiement->setDate($dateJour);
             $tarif = (float) ($insc->getFormation()?->getTarif() ?? 0);
             $avance = (float) ($paiement->getAvance() ?? 0);
-
-            
             if ($avance > $tarif) {
                 $this->addFlash('error', 'La valeur de l\'avance ne peut pas dépasser le tarif de la formation.');
                 return $this->redirectToRoute('list_paiement');
             }
-
             $paiement->setReste($tarif - $avance);
-
+            // Dès qu'un paiement est créé, le statut devient 'Effectuée'
+            $insc->setStatutInsc('Effectuée');
+            $em->persist($insc);
             if ($avance >= $tarif) {
                 $paiement->setStatutPaiement('Payé');
-                $insc->setStatutInsc('Confirmé');
-                $em->persist($insc);
             } else {
                 $paiement->setStatutPaiement('Non payé');
             }
-
             /** @var UploadedFile $uploadedFile */
             $uploadedFile = $form['fichierPaiement']->getData();
             $moyen = $paiement->getMoyen();
-
-            if ($moyen !== 'Especes' && !$uploadedFile) {
-                $this->addFlash('error', 'Le fichier de paiement est obligatoire pour ce moyen.');
+            if ($moyen === 'Mobile Money' && !$uploadedFile) {
+                $this->addFlash('error', 'Le fichier de paiement est obligatoire pour Mobile Money.');
                 return $this->redirectToRoute('list_paiement');
             }
-
-            if ($uploadedFile) {
+            if ($moyen === 'Especes') {
+                $paiement->setFichierPaiement(null);
+            } elseif ($uploadedFile) {
                 $filename = uniqid('paiement_') . '.' . $uploadedFile->guessExtension();
                 $uploadedFile->move($this->getParameter('paiement_upload_dir'), $filename);
                 $paiement->setFichierPaiement($filename);
             }
-
+            // Statut paiement selon avance/tarif
+            if ($avance >= $tarif) {
+                $paiement->setStatutPaiement('Payé');
+            } else {
+                $paiement->setStatutPaiement('Non payé');
+            }
             $em->persist($paiement);
             $em->flush();
-
             $paiement->setNumeroPaiement(sprintf('Paie%04d', $paiement->getId()));
             $em->flush();
-
             $this->addFlash('success', 'Paiement enregistré.');
         } else {
             $this->addFlash('error', 'Erreur lors de l\'enregistrement du paiement.');
         }
-
         return $this->redirectToRoute('list_paiement');
     }
 
@@ -158,10 +162,12 @@ class PaiementController extends AbstractController
 
         $insc = $paiement->getInscription();
         $tarif = (float) ($insc?->getFormation()?->getTarif() ?? 0);
+        if ($insc) {
+            $insc->setStatutInsc('Effectuée');
+            $em->persist($insc);
+        }
         if (($paiement->getAvance() ?? 0) >= $tarif && $insc) {
             $paiement->setStatutPaiement('Payé');
-            $insc->setStatutInsc('Confirmé');
-            $em->persist($insc);
         }
 
         $paiement->setUpdatedBy($this->getUser());
@@ -183,7 +189,7 @@ class PaiementController extends AbstractController
     #[Route('/paiement/{id}/edit', name: 'edit_paiement', methods: ['POST'])]
     public function edit(Request $request, Paiement $paiement, EntityManagerInterface $em): Response
     {
-        $form = $this->createForm(PaiementType::class, $paiement);
+        $form = $this->createForm(EditPaiementType::class, $paiement);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -254,102 +260,64 @@ class PaiementController extends AbstractController
         ]);
     }
 
-        #[Route('/apprenant/paiements', name: 'apprenant_paiements')]
-    public function apprenantPaiements(PaiementRepository $repo, InscriptionRepository $inscriptionRepo): Response
+    #[Route('/paiement/statut/{statut}', name: 'paiement_par_statut')]
+    public function paiementsParStatut(PaiementRepository $repo, string $statut): Response
     {
-        $user = $this->getUser();
-        if (!$user) {
-            return $this->redirectToRoute('app_login');
+        $currentUser = $this->getUser();
+        if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN, Constantes::ROLE_RESPONSABLEFIN])) {
+            return $this->render('ErrorPage.html.twig');
         }
-        // Paiements existants
-        $paiements = $repo->createQueryBuilder('p')
-            ->join('p.inscription', 'i')
-            ->where('i.apprenant = :apprenant')
-            ->andWhere('p.deletedAtPaie IS NULL')
-            ->setParameter('apprenant', $user)
-            ->orderBy('p.datePaiement', 'DESC')
-            ->getQuery()->getResult();
-
-        // Inscriptions sans paiement
-        $qb = $inscriptionRepo->createQueryBuilder('i');
-        $inscriptionsSansPaiement = $qb
-            ->leftJoin('i.paiements', 'p')
-            ->where('i.apprenant = :apprenant')
-            ->andWhere('i.deletedAtInsc IS NULL')
-            ->andWhere($qb->expr()->orX('p.id IS NULL', 'p.deletedAtPaie IS NOT NULL'))
-            ->setParameter('apprenant', $user)
-            ->getQuery()->getResult();
-
-        return $this->render('apprenant/paiements.html.twig', [
+        $paiements = $repo->findBy([
+            'deletedAtPaie' => null,
+            'statutPaiement' => $statut
+        ]);
+        $titreStatut = ucfirst($statut);
+        return $this->render('paiement/statut_list.html.twig', [
             'paiements' => $paiements,
-            'inscriptionsSansPaiement' => $inscriptionsSansPaiement
+            'titreStatut' => $titreStatut
         ]);
     }
-
-#[Route('/apprenant/paiement/{id}/action', name: 'apprenant_paiement_action')]
-    public function apprenantPaiementAction(Request $request, Paiement $paiement, EntityManagerInterface $em): Response
+        #[Route('/paiement/rapide/{inscription}', name: 'add_paiement_rapide', methods: ['POST'])]
+    public function addPaiementRapide(Request $request, \App\Entity\Inscription $inscription, EntityManagerInterface $em): Response
     {
-        $user = $this->getUser();
-        if (!$user) {
-            return $this->redirectToRoute('app_login');
-        }
-        // Vérifier que le paiement appartient à l'apprenant
-        if ($paiement->getInscription()?->getApprenant() !== $user) {
-            throw $this->createAccessDeniedException('Accès refusé.');
-        }
-        if ($request->isMethod('POST')) {
-            $montant = (float) $request->request->get('montant', 0);
-            $reste = (float) ($paiement->getReste() ?? 0);
+        $paiement = new \App\Entity\Paiement();
+        $paiement->setInscription($inscription);
+        $form = $this->createForm(\App\Form\PaiementRapideType::class, $paiement);
+        $form->handleRequest($request);
+        $dateJour = new \DateTime();
+        if ($form->isSubmitted() && $form->isValid()) {
+            $paiement->setCreatedBy($this->getUser());
+            $paiement->setDate($dateJour);
+            $tarif = (float) ($inscription->getFormation()?->getTarif() ?? 0);
             $avance = (float) ($paiement->getAvance() ?? 0);
-            if ($montant <= 0 || $montant > $reste) {
-                $this->addFlash('error', 'Montant invalide.');
-                return $this->redirectToRoute('apprenant_paiements');
+            if ($avance > $tarif) {
+                $this->addFlash('error', 'La valeur de l\'avance ne peut pas dépasser le tarif de la formation.');
+                return $this->redirectToRoute('list_inscription');
             }
-            $paiement->setAvance($avance + $montant);
-            $paiement->setReste($reste - $montant);
-            $paiement->setReliquat($montant);
-            $insc = $paiement->getInscription();
-            $tarif = (float) ($insc?->getFormation()?->getTarif() ?? 0);
-            if (($paiement->getAvance() ?? 0) >= $tarif && $insc) {
+            $paiement->setReste($tarif - $avance);
+            $inscription->setStatutInsc('Effectuée');
+            $em->persist($inscription);
+            // Efface uniquement la notification liée à cette inscription si le paiement est total
+            $apprenant = $inscription->getApprenant();
+            if ($avance >= $tarif) {
                 $paiement->setStatutPaiement('Payé');
-                $insc->setStatutInsc('Confirmé');
-                $em->persist($insc);
+                if ($apprenant) {
+                    $apprenant->removeNotification($inscription->getId());
+                    $em->persist($apprenant);
+                }
+            } else {
+                $paiement->setStatutPaiement('Non payé');
             }
-            $paiement->setUpdatedBy($user);
-            $paiement->setUpdatedAt(new \DateTime());
+            $paiement->setMoyen('Especes');
+            $paiement->setFichierPaiement('');
+            $em->persist($paiement);
             $em->flush();
-            $this->addFlash('success', 'Paiement effectué.');
-            return $this->redirectToRoute('apprenant_paiements');
+            $paiement->setNumeroPaiement(sprintf('Paie%04d', $paiement->getId()));
+            $em->flush();
+            $this->addFlash('success', 'Paiement enregistré.');
+        } else {
+            $this->addFlash('error', 'Erreur lors de l\'enregistrement du paiement.');
         }
-        return $this->render('apprenant/paiement_action.html.twig', [
-            'paiement' => $paiement
-        ]);
-    }
-        #[Route('/paiement/{id}/valider', name: 'valider_paiement')]
-    public function validerPaiement(Paiement $paiement, EntityManagerInterface $em): Response
-    {
-        $currentUser = $this->getUser();
-        if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN, Constantes::ROLE_RESPONSABLEFIN])) {
-            return $this->render('ErrorPage.html.twig');
-        }
-        $ancienStatut = $paiement->getStatutPaiement();
-        $paiement->setStatutPaiement($ancienStatut . ' -- Validé');
-        $em->flush();
-        $this->addFlash('success', 'Paiement validé avec succès.');
-        return $this->redirectToRoute('list_paiement');
-    }
-
-    #[Route('/paiement/{id}/refuser', name: 'refuser_paiement')]
-    public function refuserPaiement(Paiement $paiement, EntityManagerInterface $em): Response
-    {
-        $currentUser = $this->getUser();
-        if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN, Constantes::ROLE_RESPONSABLEFIN])) {
-            return $this->render('ErrorPage.html.twig');
-        }
-        $ancienStatut = $paiement->getStatutPaiement();
-        $paiement->setStatutPaiement($ancienStatut . ' -- Refusé');
-        $em->flush();
-        $this->addFlash('danger', 'Paiement refusé.');
-        return $this->redirectToRoute('list_paiement');
+        return $this->redirectToRoute('list_inscription');
     }
 }

@@ -121,10 +121,9 @@ class Paiement
         return $this->fichierPaiement;
     }
 
-    public function setFichierPaiement(string $fichier): static
+    public function setFichierPaiement(?string $fichier): static
     {
         $this->fichierPaiement = $fichier;
-
         return $this;
     }
     

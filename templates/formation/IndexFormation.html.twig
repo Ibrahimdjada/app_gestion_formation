@@ -133,7 +133,7 @@
                     <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editformationModal{{ formation.id }}">
                       <i class="fas fa-edit"></i>
                     </button>
-                    <form action="{{ path('delete_formation', {'id': formation.id}) }}" method="post" style="display:inline-block;" onsubmit="return confirm('Supprimer cet formation ?');">
+                    <form action="{{ path('delete_formation', {'id': formation.id}) }}" method="post" style="display:inline-block;" onsubmit="return confirm('Supprimer cette formation ?');">
                       <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ formation.id) }}">
                       <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
                     </form>

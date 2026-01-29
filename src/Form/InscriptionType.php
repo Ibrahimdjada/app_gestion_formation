@@ -38,12 +38,7 @@ class InscriptionType extends AbstractType
                 },
                 'placeholder' => 'Sélectionnez un apprenant',
             ])
-            
-            ->add('dateInsc', DateType::class, [
-                'widget' => 'single_text',
-                'label' => 'Date',
-                'constraints' => [new Assert\NotBlank()],
-            ]);
+            ;
             
     }
 

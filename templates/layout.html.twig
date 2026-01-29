@@ -40,53 +40,35 @@
           <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
         </li>
         <li class="nav-item d-none d-sm-inline-block">
-          <a href="#" class="nav-link">Home</a>
+          <img src="{{ asset('assets/img/logo.JPG') }}" alt="Logo" class="img-fluid" style="max-width: 50px; margin-top: 5px;">
         </li>
+        
         <li class="nav-item d-none d-sm-inline-block">
-          <a href="#" class="nav-link">Contact</a>
+          <a href="{{ path('app_home')}}" class="nav-link">Accueil</a>
         </li>
+        {# <li class="nav-item d-none d-sm-inline-block">
+          <a href="#" class="nav-link">Contact</a>
+        </li> #}
       </ul>
 
       <!-- Right navbar links -->
       <ul class="navbar-nav ml-auto">
         <!-- Navbar Search -->
-        <li class="nav-item">
-          <a class="nav-link" data-widget="navbar-search" href="#" role="button">
-            <i class="fas fa-search"></i>
-          </a>
-          <div class="navbar-search-block">
-            <form class="form-inline">
-              <div class="input-group input-group-sm">
-                <input class="form-control form-control-navbar" type="search" placeholder="Search" aria-label="Search">
-                <div class="input-group-append">
-                  <button class="btn btn-navbar" type="submit">
-                    <i class="fas fa-search"></i>
-                  </button>
-                  <button class="btn btn-navbar" type="button" data-widget="navbar-search">
-                    <i class="fas fa-times"></i>
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </li>
-        <!-- Notifications Dropdown Menu (exemple) -->
-        <li class="nav-item dropdown">
-          <a class="nav-link" data-toggle="dropdown" href="#">
-            <i class="far fa-bell"></i>
-            <span class="badge badge-warning navbar-badge">15</span>
-          </a>
-          <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-            <span class="dropdown-item dropdown-header">15 Notifications</span>
-            <div class="dropdown-divider"></div>
-            <a href="#" class="dropdown-item">
-              <i class="fas fa-envelope mr-2"></i> 4 new messages
-              <span class="float-right text-muted text-sm">3 mins</span>
-            </a>
-            <div class="dropdown-divider"></div>
-            <a href="#" class="dropdown-item dropdown-footer">See All Notifications</a>
-          </div>
-        </li>
+        {% if app.user %}
+            <li class="nav-item">
+              <a href="{{ path('user_profile') }}" class="nav-link">
+                <i class="nav-icon fas fa-user"></i>
+               
+              </a>
+            </li>
+            {% endif %}
+            <li class="nav-item">
+              <a href="{{ path('app_logout') }}" class="nav-link">
+                <i class="nav-icon fas fa-sign-out-alt"></i>
+                {# <p>Déconnexion</p> #}
+              </a>
+            </li>
+        
       </ul>
     </nav>
     <!-- /.navbar -->
@@ -144,7 +126,7 @@
               </a>
             </li>
             {% endif %}
-            {% if is_granted('ROLE_SUPER') or is_granted('ROLE_ADMIN') %}
+            {% if is_granted('ROLE_SUPER') %}
                 <li class="nav-item">
                   <a href="{{ path('list_user')}}" class="nav-link">
                     <i class="nav-icon fas fa-users"></i>
@@ -194,12 +176,19 @@
             {% if  is_granted('ROLE_APPRENANT')  %}
               <li class="nav-item">
                   <a href="{{ path('list_formation')}}" class="nav-link">
-                    <i class="far fa-circle nav-icon"></i>
+                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
                     <p>Formations</p>
                   </a>
                 </li>
               {% endif %}
-            
+            {% if is_granted('ROLE_RESPONSABLEFIN') %}
+              <li class="nav-item">
+                  <a href="{{ path('list_inscription')}}" class="nav-link">
+                   <i class="fas fa-user-graduate nav-icon"></i>
+                    <p>Inscriptions</p>
+                  </a>
+                </li>
+              {% endif %}
 
             <!-- Gestion formation -->
             {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
@@ -211,6 +200,7 @@
                   <i class="right fas fa-angle-left"></i>
                 </p>
               </a>
+              
               <ul class="nav nav-treeview">
 
               {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') %}
@@ -276,7 +266,7 @@
                   </a>
                 </li>
               {% endif %}
-            {% if  is_granted('ROLE_RESPONSABLEFIN') %}
+            {% if  is_granted('ROLE_RESPONSABLEFIN') or is_granted('ROLE_ADMIN') %}
               <li class="nav-item">
               <a href="{{ path('list_paiement')}}" class="nav-link">
                 <i class="nav-icon fas fa-credit-card"></i>
@@ -284,48 +274,7 @@
               </a>
             </li>
             {% endif %}
-            {% if is_granted('ROLE_APPRENANT') %}
-              <li class="nav-item">
-              <a href="{{ path('apprenant_paiements')}}" class="nav-link">
-                <i class="nav-icon fas fa-credit-card"></i>
-                <p>Paiements</p>
-              </a>
-            </li>
-            {% endif %}
-            {% if app.user %}
-            <li class="nav-item">
-              <a href="{{ path('user_profile') }}" class="nav-link">
-                <i class="nav-icon fas fa-user"></i>
-                <p>Profil</p>
-              </a>
-            </li>
-            {% endif %}
-            <!-- Statistique -->
-            {# {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_FORMATEUR') or is_granted('ROLE_RESPONSABLEFIN') %}
-            <li class="nav-item has-treeview">
-              <a href="#" class="nav-link">
-                <i class="nav-icon fas fa-chart-bar"></i>
-                <p>
-                  Statistiques
-                  <i class="right fas fa-angle-left"></i>
-                </p>
-              </a>
-              <ul class="nav nav-treeview">
-                <li class="nav-item">
-                  <a href="{{ path('report_rapports') }}" class="nav-link">
-                    <i class="far fa-circle nav-icon"></i>
-                    <p>Rapports</p>
-                  </a>
-                </li>
-                <li class="nav-item">
-                  <a href="{{ path('report_analyses') }}" class="nav-link">
-                    <i class="far fa-circle nav-icon"></i>
-                    <p>Analyses</p>
-                  </a>
-                </li>
-              </ul>
-            </li>
-            {% endif %} #}
+            
             <!-- Paramètre -->
             {% if is_granted('ROLE_SUPER') or is_granted('ROLE_ADMIN') %}
             <li class="nav-item has-treeview">
@@ -346,13 +295,7 @@
               </ul>
             </li>
             {% endif %}
-            <!-- Déconnexion -->
-            <li class="nav-item">
-              <a href="{{ path('app_logout') }}" class="nav-link">
-                <i class="nav-icon fas fa-sign-out-alt"></i>
-                <p>Déconnexion</p>
-              </a>
-            </li>
+           
           </ul>
         </nav> 
         <!-- /.sidebar-menu -->
@@ -403,8 +346,6 @@
 <script src="{{ asset('assets/plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js') }}"></script>
 <!-- AdminLTE App -->
 <script src="{{ asset('assets/js/adminlte.js') }}"></script>
-<!-- AdminLTE for demo purposes (removed to prevent alert) -->
-<!-- AdminLTE dashboard demo (This is only for demo purposes) -->
 <script src="{{ asset('assets/js/pages/dashboard.js') }}"></script>
 
     {% block javascripts %}{% endblock %}
@@ -424,9 +365,7 @@
       var confirmed = confirm('Confirmez-vous cette action ?');
       if (!confirmed) return;
 
-      // Try to find a nearby form to submit (delete/disable form expected next to the button)
-      // Search up to the parent td or row for a form element
-      var container = el.closest('td, tr, .card-body, .container-fluid');
+     var container = el.closest('td, tr, .card-body, .container-fluid');
       if (!container) container = document.body;
       var form = container.querySelector('form');
       if (!form) {

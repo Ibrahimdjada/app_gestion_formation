@@ -81,7 +81,7 @@
                   <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editEvaluationModal{{ evaluation.id }}">
                     <i class="fas fa-edit"></i>
                   </button>
-                  <form action="{{ path('delete_evaluation', {'id': evaluation.id}) }}" method="post" style="display:inline-block;" onsubmit="return confirm('Supprimer cette évaluation ?');">
+                  <form action="{{ path('delete_evaluation', {'id': evaluation.id}) }}" method="post" style="display:inline-block;" onsubmit="return confirm('Annulée cette évaluation ?');">
                     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ evaluation.id) }}">
                     <button class="btn btn-danger btn-sm"><i class="fas fa-ban"></i></button>
                   </form>
@@ -121,10 +121,11 @@
                     {{ form_start(editForms[evaluation.id], {'action': path('edit_evaluation', {'id': evaluation.id}), 'method':'POST'}) }}
                     <div class="modal-body">
                       <div class="row">
+                        <div class="col-md-12">{{ form_row(editForms[evaluation.id].formation_module) }}</div>
                         <div class="col-md-6">{{ form_row(editForms[evaluation.id].type) }}</div>
-                        <div class="col-md-6">{{ form_row(editForms[evaluation.id].formation_module) }}</div>
-                        <div class="col-md-6">{{ form_row(editForms[evaluation.id].inscription) }}</div>
                         <div class="col-md-6">{{ form_row(editForms[evaluation.id].date) }}</div>
+                        <div class="col-md-12">{{ form_row(editForms[evaluation.id].inscription) }}</div>
+                        {# Champ fichier supprimé du formulaire d'édition #}
                       </div>
                     </div>
                     <div class="modal-footer">
@@ -210,11 +211,11 @@
       </div>
       {{ form_start(form, {'action': path('add_evaluation'), 'method':'POST', attr: { enctype: 'multipart/form-data' }}) }}
       <div class="row">
-          <div class="col-md-6">{{ form_row(form.type) }}</div>
-          <div class="col-md-6">{{ form_row(form.formation_module) }}</div>
+          <div class="col-md-12" style="padding-top: 25px;">{{ form_row(form.formation_module) }}</div>
           <div class="col-md-6">{{ form_row(form.inscription) }}</div>
+          <div class="col-md-6" style="padding-top: 25px;">{{ form_row(form.type) }}</div>
+          <div class="col-md-6" style="padding-top: 25px;">{{ form_row(form.fichierEval) }}</div>
           <div class="col-md-6" style="padding-top: 25px;">{{ form_row(form.date) }}</div>
-          <div class="col-md-12" style="padding-top: 25px;">{{ form_row(form.fichierEval) }}</div>
       </div>
       <div class="modal-footer">
         <button type="submit" class="btn btn-primary">Enregistrer</button>

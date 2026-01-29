@@ -59,15 +59,54 @@
                 {% if not is_granted('ROLE_APPRENANT') %}
                 <td>{{ inscription.statutInsc ?: '-' }}</td>
                 <td class="text-center">
-                  
-                  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editInscriptionModal{{ inscription.id }}">
-                    <i class="fas fa-edit"></i>
-                  </button>
-                  
-                  <form action="{{ path('delete_inscription', {'id': inscription.id}) }}" method="post" style="display:inline-block;" onsubmit="return confirm('Annuler l'inscription ?');">
-                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ inscription.id) }}">
-                    <button class="btn btn-danger btn-sm"><i class="fas fa-ban"></i></button>
-                  </form>
+                  {# Bouton Ajouter paiement si aucun paiement n'existe #}
+                  {% if is_granted('ROLE_RESPONSABLEFIN') and inscription.statutInsc == 'En attente' %}
+                    {% if not inscription.paiements|length %}
+                      <!-- Bouton pour ouvrir le modal d'ajout paiement rapide -->
+                      <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#paiementRapideModal{{ inscription.id }}">Faire paiement</button>
+                                    <!-- Modal Paiement Rapide -->
+                                    <div class="modal fade" id="paiementRapideModal{{ inscription.id }}" tabindex="-1" aria-hidden="true">
+                                      <div class="modal-dialog">
+                                        <div class="modal-content">
+                                          <div class="modal-header bg-success text-white">
+                                            <h5 class="modal-title">Mettre le montant </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                          </div>
+                                          {{ form_start(paiementRapideForms[inscription.id], {'action': path('add_paiement_rapide', {'inscription': inscription.id}), 'method':'POST'}) }}
+                                          <div class="modal-body">
+                                            {{ form_row(paiementRapideForms[inscription.id].avance) }}
+                                            <div class="alert alert-info mt-2">
+                                              Tarif de la formation :
+                                              <strong>
+                                                {{ inscription.formation ? inscription.formation.tarif ~ ' F CFA' : '-' }}
+                                              </strong>
+                                            </div>
+                                          </div>
+                                          <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                            <button type="submit" class="btn btn-success">Enregistrer</button>
+                                          </div>
+                                          {{ form_end(paiementRapideForms[inscription.id]) }}
+                                        </div>
+                                      </div>
+                                    </div>
+                      {% if inscription.formation.dateDebut >= "now"|date('Y-m-d') %}
+                        <form method="post" action="{{ path('notifier_apprenant', {'id': inscription.id}) }}" style="display:inline;">
+                          <button type="submit" class="btn btn-info btn-sm">Rappelé</button>
+                        </form>
+                      {% endif %}
+                    {% else %}
+                      <span class="text-success">Paiement en cours</span>
+                    {% endif %}
+                  {% else %}
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editInscriptionModal{{ inscription.id }}">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <form id="delete-inscription-{{ inscription.id }}" action="{{ path('delete_inscription', {'id': inscription.id}) }}" method="post" style="display:inline-block;">
+                      <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ inscription.id) }}">
+                      <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-ban"></i></button>
+                    </form>
+                  {% endif %}
                 </td>
                 {% endif %}
               </tr>
@@ -85,8 +124,7 @@
                       
                         <div class="col-md-12">{{ form_row(editForms[inscription.id].formation) }}</div>
                         <div class="col-md-6">{{ form_row(editForms[inscription.id].apprenant) }}</div>
-                        <div class="col-md-6">{{ form_row(editForms[inscription.id].dateInsc) }}</div>
-                      </div>
+                        </div>
                     </div>
                     <div class="modal-footer">
                       <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
@@ -121,8 +159,7 @@
         <div class="row">
           <div class="col-md-12" style="padding-top: 10px;">{{ form_row(form.formation) }}</div>
           <div class="col-md-8">{{ form_row(form.apprenant) }}</div>
-          <div class="col-md-4">{{ form_row(form.dateInsc) }}</div>
-        </div>
+           </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
@@ -242,5 +279,15 @@
       }
     });
   </script>
-
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+          document.querySelectorAll('form[id^="delete-inscription-"]').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+              if (!confirm("Annuler l'inscription ?")) {
+                e.preventDefault();
+              }
+            });
+          });
+        });
+      </script>
 {% endblock %}

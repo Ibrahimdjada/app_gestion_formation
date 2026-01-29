@@ -55,14 +55,6 @@ class PaiementType extends AbstractType
                 'label' => 'Moyen de paiement',
             ])
           
-            ->add('statutPaiement', ChoiceType::class, [
-                'choices' => [
-                    'Non payé' => 'Non payé',
-                    'Payé' => 'Payé',
-                ],
-                'label' => 'Statut du paiement',
-            ])
-
             ->add('fichierPaiement', FileType::class, [
                 'label' => 'Fichier Paiement',
                 'mapped' => false,  

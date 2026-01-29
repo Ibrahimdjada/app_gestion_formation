@@ -26,7 +26,16 @@ class InscriptionController extends AbstractController
                 return $this->render('ErrorPage.html.twig');
             }
 
-        $inscriptions = $repo->findBy(['deletedAtInsc' => null]);
+        $currentUserRoles = $currentUser ? $currentUser->getRoles() : [];
+        // Si responsable financier, ne voir que les inscriptions en attente
+        if (in_array(Constantes::ROLE_RESPONSABLEFIN, $currentUserRoles)) {
+            $inscriptions = $repo->findBy([
+                'deletedAtInsc' => null,
+                'statutInsc' => 'En attente',
+            ]);
+        } else {
+            $inscriptions = $repo->findBy(['deletedAtInsc' => null]);
+        }
         $new = new Inscription();
         $form = $this->createForm(InscriptionType::class, $new);
 
@@ -35,10 +44,17 @@ class InscriptionController extends AbstractController
             $editForms[$insc->getId()] = $this->createForm(InscriptionType::class, $insc)->createView();
         }
 
+        // Paiement rapide forms pour chaque inscription
+        $paiementRapideForms = [];
+        foreach ($inscriptions as $insc) {
+            $paiementRapideForms[$insc->getId()] = $this->createForm(\App\Form\PaiementRapideType::class)->createView();
+        }
+
         return $this->render('inscription/index.html.twig', [
             'inscriptions' => $inscriptions,
             'form' => $form->createView(),
             'editForms' => $editForms,
+            'paiementRapideForms' => $paiementRapideForms,
         ]);
     }
 
@@ -67,6 +83,8 @@ class InscriptionController extends AbstractController
         if (!\App\Security\RoleChecker::hasAny($currentUser, [Constantes::ROLE_ADMIN, Constantes::ROLE_FORMATEUR, Constantes::ROLE_RESPONSABLEFIN, Constantes::ROLE_APPRENANT])) {
                 return $this->render('ErrorPage.html.twig');
             }
+             $dateJour = new \DateTime();
+            
         $insc = new Inscription();
         $form = $this->createForm(InscriptionType::class, $insc);
         $form->handleRequest($request);
@@ -76,7 +94,7 @@ class InscriptionController extends AbstractController
             $insc->setCreatedBy($this->getUser());
 
             $insc->setStatutInsc('En attente');
-
+            $insc->setDateInsc($dateJour);
             if ($insc->getDateInsc() >= $insc->getFormation()->getDateDebut()) {
                 $this->addFlash('error', 'La date d\'inscription doit être postérieure à la date de début de la formation.');
                 return $this->redirectToRoute('list_inscription');
@@ -289,9 +307,9 @@ class InscriptionController extends AbstractController
         if ($this->isCsrfTokenValid('delete'.$insc->getId(), $request->request->get('_token'))) {
             $insc->setDeletedAt(new \DateTime());
             $em->flush();
-            $this->addFlash('success', 'Inscription supprimée.');
+            $this->addFlash('success', 'Inscription annulée.');
         }
-
+        
         return $this->redirectToRoute('list_inscription');
     }
 }

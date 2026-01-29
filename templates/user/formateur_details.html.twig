@@ -1,0 +1,69 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}
+  <title>Formations du formateur</title>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><strong>Formations de {{ formateur.firstName ~ ' ' ~ formateur.lastName }}</strong></h3>
+      </div>
+      <div class="card-body">
+        <ul>
+          {% for f in formations %}
+            <li>
+              <strong>{{ f.titre }}</strong> ({{ f.dateDebut|date('d/m/Y') }} - {{ f.dateFin|date('d/m/Y') }})
+              <ul>
+                <li>
+                  <strong>Modules :</strong>
+                  <ul>
+                    {% for m in f.getModule() %}
+                      <li>{{ m.titreMod }} ({{ m.dateDebutMod|date('d/m/Y') }} - {{ m.dateFinMod|date('d/m/Y') }})</li>
+                    {% else %}
+                      <li>Aucun module.</li>
+                    {% endfor %}
+                  </ul>
+                </li>
+                <li>
+                  <strong>Apprenants évalués :</strong>
+                  <ul>
+                    {% for e in f.getEvaluations() %}
+                      {% if e.inscription and e.inscription.apprenant %}
+                        <li>
+                          {{ e.inscription.apprenant.firstName }} {{ e.inscription.apprenant.lastName }}
+                          <ul>
+                            <li>Type évaluation : {{ e.type }}</li>
+                            <li>Date : {{ e.getDate()|date('d/m/Y') }}</li>
+                            <li>
+                              <strong>Note :</strong>
+                              <ul>
+                                {% for n in e.notes %}
+                                  <li>{{ n.valeur ?? '-' }}</li>
+                                {% else %}
+                                  <li>Aucune note.</li>
+                                {% endfor %}
+                              </ul>
+                            </li>
+                          </ul>
+                        </li>
+                      {% endif %}
+                    {% else %}
+                      <li>Aucun apprenant évalué.</li>
+                    {% endfor %}
+                  </ul>
+                </li>
+              </ul><br>
+            </li>
+          {% else %}
+            <li>Aucune formation trouvée.</li>
+          {% endfor %}
+        </ul>
+        <a class="btn btn-secondary" href="{{ path('list_formateur') }}">Retour</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -9,33 +9,46 @@
   <div class="container-fluid">
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">Détails de {{ apprenant.firstName ~ ' ' ~ apprenant.lastName }}</h3>
+        <h3 class="card-title"><strong>Détails de {{ apprenant.firstName ~ ' ' ~ apprenant.lastName }}</strong></h3>
       </div>
       <div class="card-body">
+
         <h5>Inscriptions</h5>
         <ul>
           {% for i in inscriptions %}
-            <li>{{ i.formation.titre }} — Statut: {{ i.statut ?? '-' }}</li>
+            <li>
+              <strong>{{ i.formation.titre }}</strong> — Statut: {{ i.statutInsc ?? '-' }}
+              <ul>
+                <li>
+                  <strong>Paiements :</strong>
+                  <ul>
+                    {% set paiements_formation = paiements|filter(p => p.inscription and p.inscription.id == i.id) %}
+                    {% if paiements_formation|length > 0 %}
+                      {% for p in paiements_formation %}
+                        <li>Montant: {{ p.montant ?? '-' }} FCFA — Avance: {{ p.avance ?? 0 }} FCFA — Reste: {{ p.reste ?? 0 }} FCFA</li>
+                      {% endfor %}
+                    {% else %}
+                      <li>Aucun paiement.</li>
+                    {% endif %}
+                  </ul>
+                </li>
+                <li>
+                  <strong>Notes :</strong>
+                  <ul>
+                    {% set notes_formation = notes|filter(n => n.evaluation and n.evaluation.inscription and n.evaluation.inscription.id == i.id) %}
+                    {% if notes_formation|length > 0 %}
+                      {% for n in notes_formation %}
+                        <li>{{ n.evaluation.type }} — Valeur: {{ n.valeur ?? '-' }}</li>
+                      {% endfor %}
+                    {% else %}
+                      <li>Aucune note.</li>
+                    {% endif %}
+                  </ul> <br>
+                </li>
+              </ul>
+            </li>
           {% else %}
             <li>Aucune inscription.</li>
-          {% endfor %}
-        </ul>
-
-        <h5>Paiements</h5>
-        <ul>
-          {% for p in paiements %}
-            <li>Montant: {{ p.montant ?? '-' }} — Avance: {{ p.avance ?? 0 }} — Reste: {{ p.reste ?? 0 }}</li>
-          {% else %}
-            <li>Aucun paiement.</li>
-          {% endfor %}
-        </ul>
-
-        <h5>Notes</h5>
-        <ul>
-          {% for n in notes %}
-            <li>{{ n.evaluation ? n.evaluation.type : '-' }} — Valeur: {{ n.valeur ?? '-' }}</li>
-          {% else %}
-            <li>Aucune note.</li>
           {% endfor %}
         </ul>
 

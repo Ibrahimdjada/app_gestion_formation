@@ -38,114 +38,128 @@
           </thead>
 
           <tbody>
-          {% if apprenants|length > 0 %}
-            {% for apprenant in apprenants %}
-              {% for inscription in apprenant.inscriptions %}
-                {% set formation = inscription.formation %}
-                {% if not is_granted('ROLE_FORMATEUR') or (formation.userForm and formation.userForm.id == app.user.id) %}
-                <tr>
-                  <td>{{ apprenant.firstname ~ ' ' ~ apprenant.lastname }}</td>
-                  <td>{{ inscription.numeroInsc ?: '-' }}</td>
-                  <td>{{ formation.titre ?: '-' }}</td>
+  {% if apprenants is defined and apprenants|length > 0 %}
+    {% for apprenant in apprenants %}
+      {% if apprenant.inscriptions is defined and apprenant.inscriptions|length > 0 %}
+        {% for inscription in apprenant.inscriptions %}
+          {% set formation = inscription.formation is defined ? inscription.formation : null %}
+          {% if formation is not null and (not is_granted('ROLE_FORMATEUR') or (formation.userForm is defined and formation.userForm and formation.userForm.id == app.user.id)) %}
+          <tr>
+            <td>{{ apprenant.firstname is defined and apprenant.firstname ? apprenant.firstname : '-' }} {{ apprenant.lastname is defined and apprenant.lastname ? apprenant.lastname : '-' }}</td>
+            <td>{{ inscription.numeroInsc is defined and inscription.numeroInsc ? inscription.numeroInsc : '-' }}</td>
+            <td>{{ formation.titre is defined and formation.titre ? formation.titre : '-' }}</td>
 
-                  {# Modules #}
-                  <td>
-                    <ul class="mb-0">
-                      {% for module in formation.module %}
-                        <li>{{ module.titreMod ?: '-' }}</li>
-                      {% endfor %}
-                    </ul>
-                  </td>
-                  {# Paiements liés à l'inscription #}
-                  <td>
+            {# Modules #}
+            <td>
+              <ul class="mb-0">
+                {% if formation.module is defined and formation.module|length > 0 %}
+                  {% for module in formation.module %}
+                    <li>{{ module.titreMod is defined and module.titreMod ? module.titreMod : '-' }}</li>
+                  {% endfor %}
+                {% else %}
+                  <li class="text-muted">Aucun module</li>
                 {% endif %}
-                    <ul class="mb-0">
-                      {% if inscription.paiements is defined and inscription.paiements|length > 0 %}
-                        {% for paie in inscription.paiements %}
-                          <li>
-                            {{ paie.date ? paie.date|date('d/m/Y') : '-' }} — {{ paie.moyen ?: '-' }} — {{ paie.statutPaiement ?: '-' }}
-                            {% if paie.numeroPaiement %} (N°: {{ paie.numeroPaiement }}){% endif %}
-                            {% if paie.avance is defined and paie.avance is not null %} — Avance: {{ paie.avance }}{% endif %}
-                            {% if paie.reste is defined and paie.reste is not null %} — Reste: {{ paie.reste }}{% endif %}
-                            {% if paie.fichierPaiement %}
-                              &nbsp; <a href="{{ asset('uploads/paiements/' ~ paie.fichierPaiement) }}" target="_blank">📎</a>
+              </ul>
+            </td>
+            {# Paiements liés à l'inscription #}
+            <td>
+              <ul class="mb-0">
+                {% if inscription.paiements is defined and inscription.paiements|length > 0 %}
+                  {% for paie in inscription.paiements %}
+                    <li>
+                      {{ paie.date is defined and paie.date ? paie.date|date('d/m/Y') : '-' }} — {{ paie.moyen is defined and paie.moyen ? paie.moyen : '-' }} — {{ paie.statutPaiement is defined and paie.statutPaiement ? paie.statutPaiement : '-' }}
+                      {% if paie.numeroPaiement is defined and paie.numeroPaiement %} (N°: {{ paie.numeroPaiement }}){% endif %}
+                      {% if paie.avance is defined and paie.avance is not null %} — Avance: {{ paie.avance }}{% endif %}
+                      {% if paie.reste is defined and paie.reste is not null %} — Reste: {{ paie.reste }}{% endif %}
+                      {% if paie.fichierPaiement is defined and paie.fichierPaiement %}
+                        &nbsp; <a href="{{ asset('uploads/paiements/' ~ paie.fichierPaiement) }}" target="_blank">📎</a>
+                      {% endif %}
+                    </li>
+                  {% endfor %}
+                {% else %}
+                  <li class="text-muted">Aucun paiement</li>
+                {% endif %}
+              </ul>
+            </td>
+
+            {# Évaluation (type) #}
+            <td>
+              <ul class="mb-0">
+                {% if formation.module is defined and formation.module|length > 0 %}
+                  {% for module in formation.module %}
+                    {% set evaluation = null %}
+                    {% set found = false %}
+                    {% if formation.evaluations is defined and formation.evaluations|length > 0 %}
+                      {% for e in formation.evaluations %}
+                        {% if not found and e.inscription is defined and e.inscription and e.inscription.id == inscription.id %}
+                          {% if evaluationModuleMap is defined and evaluationModuleMap[e.id]|default(false) == module.titreMod %}
+                            {% set evaluation = e %}
+                            {% set found = true %}
+                          {% else %}
+                            {% set ed = e.date is defined and e.date ? e.date|date('U') : null %}
+                            {% set mdStart = module.dateDebutMod is defined and module.dateDebutMod ? module.dateDebutMod|date('U') : null %}
+                            {% set mdEnd = module.dateFinMod is defined and module.dateFinMod ? module.dateFinMod|date('U') : null %}
+                            {% if ed is not null and mdStart is not null and mdEnd is not null and ed >= mdStart and ed <= mdEnd %}
+                              {% set evaluation = e %}
+                              {% set found = true %}
                             {% endif %}
-                          </li>
-                        {% endfor %}
-                      {% else %}
-                        <li class="text-muted">Aucun paiement</li>
-                      {% endif %}
-                    </ul>
-                  </td>
-
-                  {# Évaluation (type) - association heuristique par date (si Evaluation n'a pas de module) #}
-                  <td>
-                    <ul class="mb-0">
-                           {% for module in formation.module %}
-                  {# Cherche une évaluation de la même inscription dont la date est dans l'intervalle du module #}
-                  {% set evaluation = null %}
-                  {% set found = false %}
-                  {% for e in formation.evaluations %}
-                    {% if not found and e.inscription and e.inscription.id == inscription.id %}
-                      {# priorité au mapping calculé côté contrôleur/session #}
-                      {% if evaluationModuleMap is defined and evaluationModuleMap[e.id]|default(false) == module.titreMod %}
-                        {% set evaluation = e %}
-                        {% set found = true %}
-                      {% else %}
-                        {% set ed = e.date ? e.date|date('U') : null %}
-                        {% set mdStart = module.dateDebutMod ? module.dateDebutMod|date('U') : null %}
-                        {% set mdEnd = module.dateFinMod ? module.dateFinMod|date('U') : null %}
-                        {% if ed is not null and mdStart is not null and mdEnd is not null and ed >= mdStart and ed <= mdEnd %}
-                          {% set evaluation = e %}
-                          {% set found = true %}
+                          {% endif %}
                         {% endif %}
-                      {% endif %}
+                      {% endfor %}
                     {% endif %}
+                    {{ module.titreMod is defined and module.titreMod ? module.titreMod : '-' }}: {{ evaluation is not null and evaluation.type is defined and evaluation.type ? evaluation.type : '-' }}<br>
                   {% endfor %}
-                  {{ module.titreMod }}: {{ evaluation ? evaluation.type : '-' }}<br>
-                {% endfor %}
-                    </ul>
-                  </td>
-                  {# Note #}
-                  <td>
-                    <ul class="mb-0">
-                          {% for module in formation.module %}
-                  {# Cherche l'évaluation par date, puis la note de l'apprenant #}
-                  {% set evaluation = null %}
-                  {% set found = false %}
-                  {% for e in formation.evaluations %}
-                    {% if not found and e.inscription and e.inscription.id == inscription.id %}
-                      {% if evaluationModuleMap is defined and evaluationModuleMap[e.id]|default(false) == module.titreMod %}
-                        {% set evaluation = e %}
-                        {% set found = true %}
-                      {% else %}
-                        {% set ed = e.date ? e.date|date('U') : null %}
-                        {% set mdStart = module.dateDebutMod ? module.dateDebutMod|date('U') : null %}
-                        {% set mdEnd = module.dateFinMod ? module.dateFinMod|date('U') : null %}
-                        {% if ed is not null and mdStart is not null and mdEnd is not null and ed >= mdStart and ed <= mdEnd %}
-                          {% set evaluation = e %}
-                          {% set found = true %}
+                {% else %}
+                  <li class="text-muted">Aucune évaluation</li>
+                {% endif %}
+              </ul>
+            </td>
+            {# Note #}
+            <td>
+              <ul class="mb-0">
+                {% if formation.module is defined and formation.module|length > 0 %}
+                  {% for module in formation.module %}
+                    {% set evaluation = null %}
+                    {% set found = false %}
+                    {% if formation.evaluations is defined and formation.evaluations|length > 0 %}
+                      {% for e in formation.evaluations %}
+                        {% if not found and e.inscription is defined and e.inscription and e.inscription.id == inscription.id %}
+                          {% if evaluationModuleMap is defined and evaluationModuleMap[e.id]|default(false) == module.titreMod %}
+                            {% set evaluation = e %}
+                            {% set found = true %}
+                          {% else %}
+                            {% set ed = e.date is defined and e.date ? e.date|date('U') : null %}
+                            {% set mdStart = module.dateDebutMod is defined and module.dateDebutMod ? module.dateDebutMod|date('U') : null %}
+                            {% set mdEnd = module.dateFinMod is defined and module.dateFinMod ? module.dateFinMod|date('U') : null %}
+                            {% if ed is not null and mdStart is not null and mdEnd is not null and ed >= mdStart and ed <= mdEnd %}
+                              {% set evaluation = e %}
+                              {% set found = true %}
+                            {% endif %}
+                          {% endif %}
                         {% endif %}
-                      {% endif %}
+                      {% endfor %}
                     {% endif %}
+                    {% set note = evaluation is not null and evaluation.notes is defined ? evaluation.notes|filter(n => n.apprenant.id == apprenant.id)|first : null %}
+                    {{ module.titreMod is defined and module.titreMod ? module.titreMod : '-' }}: {{ note is not null and note.valeur is defined ? note.valeur : '-' }}<br>
                   {% endfor %}
-                  {% set note = evaluation ? evaluation.notes|filter(n => n.apprenant.id == apprenant.id)|first : null %}
-                  {{ module.titreMod }}: {{ note ? note.valeur : '-' }}<br>
-                {% endfor %}
-                    </ul>
-                  </td>
-                </tr>
-
-              {% endfor %}
-            {% endfor %}
-          {% else %}
-            <tr>
-              <td colspan="7" class="text-center text-muted">
-                Aucun apprenant trouvé.
-              </td>
-            </tr>
+                {% else %}
+                  <li class="text-muted">Aucune note</li>
+                {% endif %}
+              </ul>
+            </td>
+          </tr>
           {% endif %}
-          </tbody>
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <tr>
+      <td colspan="7" class="text-center text-muted">
+        Aucun apprenant trouvé.
+      </td>
+    </tr>
+  {% endif %}
+</tbody>
         </table>
 
       </div>

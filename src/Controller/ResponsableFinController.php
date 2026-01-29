@@ -114,64 +114,60 @@ class ResponsableFinController extends AbstractController
         $this->addFlash('success', 'responsableFin supprimé avec succès.');
         return $this->redirectToRoute('list_responsableFin');
     }
-
-    #[Route('/responsableFin/{id}/details', name: 'responsableFin_details')]
+    #[Route('/details_responsableFin/{id}', name: 'responsableFin_details')]
     public function details(User $responsableFin, InscriptionRepository $inscriptionRepo, PaiementRepository $paiementRepo, NoteRepository $noteRepo): Response
     {
-        $inscriptions = $inscriptionRepo->findBy(['responsableFin' => $responsableFin, 'deletedAt' => null]);
-
-       
-        $paiements = $paiementRepo->createQueryBuilder('p')
-            ->join('p.inscription', 'i')
-            ->andWhere('i.responsableFin = :responsableFin')
-            ->setParameter('responsableFin', $responsableFin)
+        // Inscriptions créées ou modifiées par ce responsable
+        $inscriptions = $inscriptionRepo->createQueryBuilder('i')
+            ->where('i.createdByInsc = :user OR i.updatedByInsc = :user')
+            ->andWhere('i.deletedAtInsc IS NULL')
+            ->setParameter('user', $responsableFin)
             ->getQuery()
             ->getResult();
 
-        $notes = $noteRepo->findBy(['responsableFin' => $responsableFin]);
+        // Paiements créés ou modifiés par ce responsable
+        $paiements = $paiementRepo->createQueryBuilder('p')
+            ->where('p.createdByPaie = :user OR p.updatedByPaie = :user')
+            ->setParameter('user', $responsableFin)
+            ->getQuery()
+            ->getResult();
 
         return $this->render('user/responsableFin_details.html.twig', [
             'responsableFin' => $responsableFin,
             'inscriptions' => $inscriptions,
             'paiements' => $paiements,
-            'notes' => $notes,
+            'notes' => [],
         ]);
     }
-        #[Route('/responsablefin/dashboard', name: 'dashboard_responsablefin')]
+    #[Route('/responsablefin/dashboard', name: 'dashboard_responsablefin')]
     public function dashboard(PaiementRepository $paiementRepository): Response
     {
-        $currentUser = $this->getUser();
-        if (!$this->isGranted('ROLE_RESPONSABLEFIN')) {
-            return $this->render('ErrorPage.html.twig');
-        }
+                // Paiements "Non payé"
+                $paiementsNonPaye = $paiementRepository->createQueryBuilder('p')
+                    ->select('COUNT(p.id)')
+                    ->where("p.statutPaiement = 'Non payé'")
+                    ->getQuery()
+                    ->getSingleScalarResult();
+
+                $paiementsPayes = $paiementRepository->createQueryBuilder('p')
+                    ->select('COUNT(p.id)')
+                    ->where("p.statutPaiement = 'Payé'")
+                    ->getQuery()
+                    ->getSingleScalarResult();
+
+                    $currentUser = $this->getUser();
+                    if (!$this->isGranted('ROLE_RESPONSABLEFIN')) {
+                        return $this->render('ErrorPage.html.twig');
+                    }
 
         $totalPaiements = $paiementRepository->count([]);
-        $qb = $paiementRepository->createQueryBuilder('p');
-        $paiementsNonPaye = $qb
-            ->select('COUNT(p.id)')
-            ->where("p.statutPaiement LIKE 'Non payé%' OR p.statutPaiement LIKE 'Payé%'")
-            ->getQuery()
-            ->getSingleScalarResult();
 
-        $paiementsValides = $paiementRepository->createQueryBuilder('p')
-            ->select('COUNT(p.id)')
-            ->where("p.statutPaiement LIKE '%Validé'")
-            ->getQuery()
-            ->getSingleScalarResult();
-
-        $paiementsRefuses = $paiementRepository->createQueryBuilder('p')
-            ->select('COUNT(p.id)')
-            ->where("p.statutPaiement LIKE '%Refusé'")
-            ->getQuery()
-            ->getSingleScalarResult();
-
-        $montantTotalValide = $paiementRepository->createQueryBuilder('p')
-            ->select('SUM(p.avance)')
-            ->where("p.statutPaiement LIKE '%Validé'")
+        $montantTotalReste = $paiementRepository->createQueryBuilder('p')
+            ->select('SUM(p.reste)')
             ->getQuery()
             ->getSingleScalarResult() ?? 0;
 
-        $montantTotalPaiements = $paiementRepository->createQueryBuilder('p')
+        $montantTotalAvance = $paiementRepository->createQueryBuilder('p')
             ->select('SUM(p.avance)')
             ->getQuery()
             ->getSingleScalarResult() ?? 0;
@@ -179,10 +175,9 @@ class ResponsableFinController extends AbstractController
         return $this->render('responsablefin/dashboard.html.twig', [
             'totalPaiements' => $totalPaiements,
             'paiementsNonPaye' => $paiementsNonPaye,
-            'paiementsValides' => $paiementsValides,
-            'paiementsRefuses' => $paiementsRefuses,
-            'montantTotalValide' => $montantTotalValide,
-            'montantTotalPaiements' => $montantTotalPaiements,
+            'paiementsPayes' => $paiementsPayes,
+            'montantTotalReste' => $montantTotalReste,
+            'montantTotalAvance' => $montantTotalAvance,
         ]);
     }
 }

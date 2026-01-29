@@ -106,15 +106,15 @@ public function add(Request $request, EntityManagerInterface $entityManager, Use
 
             // 🔹 Reset rôles
             $user->setRoles([]);
-            $user->setIsAdmin(false);
+            // $user->setIsAdmin(false);
             $user->setIsFormateur(false);
             $user->setIsApprenant(false);
             $user->setIsResponsableFin(false);
 
-            if ($roleChoice === 'admin') {
-                $user->setRoles(['ROLE_ADMIN']);
-                $user->setIsAdmin(true);
-            }
+            // if ($roleChoice === 'admin') {
+            //     $user->setRoles(['ROLE_ADMIN']);
+            //     $user->setIsAdmin(true);
+            // }
 
             if ($roleChoice === 'formateur') {
                 $user->setRoles(['ROLE_FORMATEUR']);

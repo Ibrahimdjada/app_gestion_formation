@@ -38,11 +38,6 @@ class HomeController extends AbstractController
         if ($this->isGranted('ROLE_RESPONSABLEFIN')) {
             return $this->redirectToRoute('dashboard_responsablefin');
         }
-        if ($this->isGranted('ROLE_SUPER')) {
-            return $this->redirectToRoute('dashboard_superadmin');
-        }
-
-    
 
         $totalFormations   = $formationRepository->count([]);
         $totalApprenants   = $userRepository->count(['isApprenant' => true]);

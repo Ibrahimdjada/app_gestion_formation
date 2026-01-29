@@ -18,6 +18,33 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\HasLifecycleCallbacks]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+        #[ORM\Column(type: "string", length: 10, nullable: true)]
+        private ?string $resetOtpCode = null;
+
+        #[ORM\Column(type: "datetime", nullable: true)]
+        private ?\DateTimeInterface $resetOtpCodeCreatedAt = null;
+
+        public function getResetOtpCode(): ?string
+        {
+            return $this->resetOtpCode;
+        }
+
+        public function setResetOtpCode(?string $resetOtpCode): self
+        {
+            $this->resetOtpCode = $resetOtpCode;
+            return $this;
+        }
+
+        public function getResetOtpCodeCreatedAt(): ?\DateTimeInterface
+        {
+            return $this->resetOtpCodeCreatedAt;
+        }
+
+        public function setResetOtpCodeCreatedAt(?\DateTimeInterface $resetOtpCodeCreatedAt): self
+        {
+            $this->resetOtpCodeCreatedAt = $resetOtpCodeCreatedAt;
+            return $this;
+        }
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -68,6 +95,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'boolean')]
     private bool $isActive = true;
 
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $notifications = [];
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $specialite = null;
 
@@ -80,6 +110,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $permissions = [];
 
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private ?\DateTimeImmutable $createdAt = null;
 
@@ -88,6 +119,33 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
     private ?\DateTimeInterface $deletedAt = null;
+
+    #[ORM\Column(type: "string", length: 64, nullable: true)]
+    private ?string $resetToken = null;
+
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    private ?\DateTimeInterface $resetTokenCreatedAt = null;
+    public function getResetToken(): ?string
+    {
+        return $this->resetToken;
+    }
+
+    public function setResetToken(?string $resetToken): self
+    {
+        $this->resetToken = $resetToken;
+        return $this;
+    }
+
+    public function getResetTokenCreatedAt(): ?\DateTimeInterface
+    {
+        return $this->resetTokenCreatedAt;
+    }
+
+    public function setResetTokenCreatedAt(?\DateTimeInterface $resetTokenCreatedAt): self
+    {
+        $this->resetTokenCreatedAt = $resetTokenCreatedAt;
+        return $this;
+    }
 
     
     
@@ -345,6 +403,47 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $this->matricule = $matricule;
 
+        return $this;
+    }
+
+    /**
+     * @return array<int, array{inscription_id: int, message: string}>
+     */
+    public function getNotifications(): array
+    {
+        return $this->notifications ?? [];
+    }
+
+    /**
+     * Ajoute une notification liée à une inscription
+     */
+    public function addNotification(int $inscriptionId, string $message): static
+    {
+        $notifs = $this->getNotifications();
+        // Empêche les doublons pour la même inscription
+        foreach ($notifs as $n) {
+            if ($n['inscription_id'] === $inscriptionId) {
+                return $this;
+            }
+        }
+        $notifs[] = [
+            'inscription_id' => $inscriptionId,
+            'message' => $message
+        ];
+        $this->notifications = $notifs;
+        return $this;
+    }
+
+    /**
+     * Supprime la notification liée à une inscription
+     */
+    public function removeNotification(int $inscriptionId): static
+    {
+        $notifs = array_filter(
+            $this->getNotifications(),
+            fn($n) => $n['inscription_id'] !== $inscriptionId
+        );
+        $this->notifications = array_values($notifs);
         return $this;
     }
 

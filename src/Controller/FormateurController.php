@@ -120,12 +120,19 @@ class FormateurController extends AbstractController
         return $this->redirectToRoute('list_formateur');
     }
 
-    #[Route('/formateur/{id}/formations', name: 'formateur_formations')]
+    #[Route('/details_formateur/{id}', name: 'formateur_details')]
     public function formations(User $formateur, FormationRepository $formationRepository): Response
     {
+        $currentUser = $this->getUser();
+        if (!$currentUser || !\App\Security\RoleChecker::hasAny($currentUser, [
+            Constantes::ROLE_ADMIN,
+            Constantes::ROLE_FORMATEUR,
+            Constantes::ROLE_RESPONSABLEFIN
+        ])) {
+            return $this->render('ErrorPage.html.twig');
+        }
         $formations = $formationRepository->findBy(['userForm' => $formateur, 'deletedAtForm' => null]);
-
-        return $this->render('user/formateur_formations.html.twig', [
+        return $this->render('user/formateur_details.html.twig', [
             'formateur' => $formateur,
             'formations' => $formations,
         ]);

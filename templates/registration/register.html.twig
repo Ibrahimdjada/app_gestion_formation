@@ -6,7 +6,7 @@
 {% block body %}
 <style>
     body {
-        background: url('{{ asset('assets/img/formation3.jpg') }}') no-repeat center center fixed;
+        background: url('{{ asset('assets/img/meeting.jpg') }}') no-repeat center center fixed;
         background-size: cover;
     }
     .register-outer {
@@ -90,6 +90,12 @@
                 }
             </style>
         <div class="p-4">
+                        {% for message in app.flashes('success') %}
+                            <div class="alert alert-success text-center">{{ message }}</div>
+                        {% endfor %}
+                        {% for message in app.flashes('error') %}
+                            <div class="alert alert-danger text-center">{{ message }}</div>
+                        {% endfor %}
             {% if form_errors(registrationForm) %}
                 <div class="alert alert-danger">
                     {{ form_errors(registrationForm) }}

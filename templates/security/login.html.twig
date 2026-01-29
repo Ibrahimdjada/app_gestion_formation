@@ -5,7 +5,7 @@
 {% block body %}
 <style>
     body {
-        background: url('{{ asset('assets/img/formation3.jpg') }}') no-repeat center center fixed;
+        background: url('{{ asset('assets/img/meeting.jpg') }}') no-repeat center center fixed;
         background-size: cover;
     }
     .login-outer {
@@ -96,6 +96,12 @@
             <h2>Se connecter</h2>
         </div>
         <div class="p-4">
+                        {% for message in app.flashes('success') %}
+                            <div class="alert alert-success text-center">{{ message }}</div>
+                        {% endfor %}
+                        {% for message in app.flashes('error') %}
+                            <div class="alert alert-danger text-center">{{ message }}</div>
+                        {% endfor %}
             {% if error %}
                 <div class="alert alert-danger text-center">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
             {% endif %}
@@ -129,6 +135,9 @@
                 </div>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                 <button class="btn login-btn" type="submit">SE CONNECTER</button>
+                <div class="text-center mt-3">
+                    <a href="{{ path('app_forgot_password') }}" class="btn btn-link" style="color:#d81b60;font-weight:bold;">Mot de passe oublié ?</a>
+                </div>
             </form>
             <div class="login-footer">
                 Vous n'avez pas de compte ?<a href="{{ path('app_register') }}">Inscrivez-vous</a>
